@@ -55,6 +55,13 @@ test('all landing and dashboard links resolve in the production build', { timeou
     assert.match(dashboard, /Citation retrieval is not implemented/);
     assert.doesNotMatch(dashboard, /class="chip">READY/);
     assert.match(dashboard, /aria-label="Save a source" aria-busy="false"/);
+    assert.match(dashboard, /<label class="form-label" for="source-name">Source name<\/label>/);
+    assert.match(dashboard, /<label class="form-label" for="source-url">RSS feed URL<\/label>/);
+    assert.match(dashboard, /aria-describedby="source-url-help"/);
+    assert.match(dashboard, /id="source-url-help"/);
+    const styles = [...home.matchAll(/<link[^>]*href="([^"]+\.css[^\"]*)"/g)].map(match => match[1]);
+    const css = (await Promise.all(styles.map(path => fetch(`${base}${path}`).then(response => response.text())))).join('\n');
+    assert.match(css, /\.question-row\s*\{[^}]*grid-template-columns:minmax\(0,1fr\) auto/);
     for (const [id, length] of [['source-name', 255], ['source-url', 1000]]) {
       const input = dashboard.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0];
       assert.ok(input);

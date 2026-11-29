@@ -3,6 +3,7 @@ import './globals.css';
 import './dashboard.css';
 import './responsive.css';
 import './not-found.css';
+import './mobile-usability.css';
 
 export const metadata: Metadata = {
   title: {

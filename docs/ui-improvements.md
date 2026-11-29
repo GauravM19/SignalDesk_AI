@@ -21,11 +21,11 @@ be repackaged as fake fixes just to reach twenty commits.
 | Error messages | Landing/dashboard research now separate accessible alerts from answers, check HTTP status and malformed responses, enforce a 20-second deadline, and explain network/rate-limit/timeout failures. Six request-boundary tests added; source/briefing states still need review. |
 | Placeholder text | Removed invented source/evidence metrics, blanket health claims and unsupported integration/delivery promises. Landing distinguishes implemented metadata/API features from roadmap; dashboard uses actual list counts (including zero), explicit loading/error/stale states and unmeasured evidence. Briefings labelled in-memory, not delivered. |
 | Unused navigation | All workspace links target real sections. Replaced static Overview highlight with hash-aware current-section navigation and aria-current; renamed misleading Exit link to Home. Keyboard skip links bypass repeated navigation. Production HTML contract and destinations tested; browser history/focus interaction QA pending. |
-| Mobile overflow | Pending viewport regression checks beyond the initial layout fix |
+| Mobile overflow | Added control-specific reflow: demo input/button stack below 560px, workspace header grows with wrapped actions, and preview/CTA text wraps. CSS source contracts and delivered production CSS checked; actual viewport measurements still pending. |
 | Clickable logo | Already links home on both pages; verify rather than duplicate |
 | Clickable phone | Needs a real approved contact number; do not invent one |
 | Clickable email | Needs a real approved public contact address; do not invent one |
-| All-page mobile optimisation | Pending final viewport/accessibility pass |
+| All-page mobile optimisation | Form inputs now use 1rem text, key controls have 44px minimum targets, source labels remain visible while typing and URL instructions are associated programmatically. Reading text enlarged in cards. Final browser viewport/accessibility pass remains pending. |
 
 ## Repeat the link audit
 
