@@ -44,15 +44,16 @@ export default function Home() {
   };
 
   return <main>
+    <a className="skip-link" href="#main-content">Skip to main content</a>
     <nav className="nav" aria-label="Main navigation">
       <a className="brand" href="/"><span className="brand-mark">S</span> SignalDesk</a>
       <SiteNavigation />
       <a className="nav-button" href="/dashboard">Open workspace ↗</a>
     </nav>
 
-    <section className="hero">
+    <section className="hero" id="main-content" tabIndex={-1} aria-labelledby="home-title">
       <div className="eyebrow">A RESEARCH WORKSPACE IN DEVELOPMENT</div>
-      <h1>Turn scattered information into <em>clear decisions.</em></h1>
+      <h1 id="home-title">Turn scattered information into <em>clear decisions.</em></h1>
       <p className="hero-copy">Start with saved RSS source metadata, briefing previews and a clearly labelled AI demo. Retrieval, citations and more source integrations are on the roadmap.</p>
       <div className="hero-actions"><a className="primary" href="#demo">Try the live demo <span>→</span></a><a className="secondary" href="/dashboard">Go to workspace →</a></div>
       <div className="hero-note">Prototype: source retrieval and citation verification are not implemented yet.</div>

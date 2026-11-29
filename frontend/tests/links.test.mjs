@@ -36,6 +36,15 @@ test('all landing and dashboard links resolve in the production build', { timeou
     const base = `http://127.0.0.1:${server.address().port}`;
     const home = await fetch(base).then(response => response.text());
     const dashboard = await fetch(`${base}/dashboard`).then(response => response.text());
+    assert.match(home, /class="skip-link" href="#main-content"/);
+    assert.match(home, /id="main-content" tabindex="-1"/);
+    assert.match(dashboard, /class="skip-link" href="#overview"/);
+    assert.match(dashboard, /id="overview"[^>]*tabindex="-1"/);
+    const sections = dashboard.match(/<nav aria-label="Workspace sections"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+    assert.ok(sections);
+    assert.equal([...sections.matchAll(/aria-current="location"/g)].length, 1);
+    assert.match(sections, /href="#overview" class="active" aria-current="location"/);
+    assert.deepEqual([...sections.matchAll(/href="([^"]*)"/g)].map(match => match[1]), ['#overview', '#sources', '#briefings', '#chat']);
     for (const html of [home, dashboard]) {
       assert.doesNotMatch(html, /94%|>248<|Sources indexed|All systems operational/);
       assert.match(html, /Not measured/);

@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import SiteFooter from '../components/SiteFooter';
+import WorkspaceNavigation from '../components/WorkspaceNavigation';
 import { requestResearch } from '../lib/research-request.mjs';
 import { saveSource } from '../lib/source-request.mjs';
 import { fetchWorkspace } from '../lib/workspace-request.mjs';
@@ -96,10 +97,11 @@ export default function Dashboard() {
   }
 
   return <main className="workspace">
-    <header className="workspace-nav"><a className="brand" href="/"><span className="brand-mark">S</span> SignalDesk</a><div className="workspace-actions"><button className="refresh-button" onClick={loadWorkspace} disabled={refreshing || savingSource} aria-label="Refresh workspace data">{refreshing ? 'Refreshing…' : '↻ Refresh'}</button><div className="workspace-user"><span className="avatar" aria-hidden="true">GM</span> Gaurav Mahale <a href="/">Exit</a></div></div></header>
+    <a className="skip-link" href="#overview">Skip to workspace content</a>
+    <header className="workspace-nav"><a className="brand" href="/" aria-label="SignalDesk home"><span className="brand-mark" aria-hidden="true">S</span> SignalDesk</a><div className="workspace-actions"><button className="refresh-button" onClick={loadWorkspace} disabled={refreshing || savingSource} aria-label="Refresh workspace data">{refreshing ? 'Refreshing…' : '↻ Refresh'}</button><div className="workspace-user"><span className="avatar" aria-hidden="true">GM</span> Gaurav Mahale <a href="/">Home</a></div></div></header>
     <div className="workspace-body">
-      <aside aria-label="Workspace navigation"><div className="aside-label">WORKSPACE</div><a className="active" href="#overview">◈ Overview</a><a href="#sources">⌁ Sources</a><a href="#briefings">◷ Briefings</a><a href="#chat">✦ Research chat</a><div className="aside-footer"><span className="pulse" aria-hidden="true"></span> Demo environment</div></aside>
-      <section id="overview" className="dashboard">
+      <aside aria-label="Workspace navigation"><div className="aside-label">WORKSPACE</div><WorkspaceNavigation /><div className="aside-footer">Prototype workspace</div></aside>
+      <section id="overview" className="dashboard" tabIndex={-1} aria-label="Workspace overview">
         <div className="dash-heading"><div><div className="section-kicker">RESEARCH WORKSPACE PROTOTYPE</div><h1>Welcome, Gaurav.</h1><p>Save source metadata, inspect briefing records and try the AI service.</p></div><a className="primary" href="#chat">Ask SignalDesk</a></div>
         {refreshing && <p role="status">Loading workspace records…</p>}
         {workspaceError && <p className="research-error" role="alert">{workspaceError}</p>}

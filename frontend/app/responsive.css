@@ -1,4 +1,9 @@
 /* Shrink layout children instead of hiding content outside the viewport. */
+.skip-link { position: absolute; top: 8px; left: 8px; z-index: 100; transform: translateY(-200%); padding: 12px 16px; background: var(--ink); color: white; border-radius: 6px; }
+.skip-link:focus { transform: translateY(0); outline: 3px solid var(--lime); outline-offset: 3px; }
+.workspace-sections { display: flex; flex-direction: column; }
+#main-content, #overview { scroll-margin-top: 24px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .nav > *, .preview-grid > *, .feature-grid > *, .demo-section > *,
 .workspace-nav > *, .workspace-actions > *, .workspace-body > *,
 .dash-heading > *, .stats > *, .dash-grid > *, .panel-head > *,
@@ -41,6 +46,7 @@ img, video, svg { max-width: 100%; }
   .workspace-chat { flex-basis: auto; }
 }
 @media (max-width: 800px) {
+  .workspace-sections { flex-direction: row; flex-wrap: wrap; }
   .stats { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {

@@ -7,7 +7,7 @@ be repackaged as fake fixes just to reach twenty commits.
 | Item | Status |
 | --- | --- |
 | Remove horizontal scrolling | Layout shrink/wrap rules implemented; production build passed. Browser viewport verification remains pending. |
-| Find broken links | Production-page audit checked 27 internal links across landing/dashboard after adding footer navigation; none broken. Audit runs in CI. |
+| Find broken links | Production-page audit checked 29 internal links across landing/dashboard including keyboard skip links; none broken. Audit runs in CI. |
 | Mobile menu | Implemented on landing page with native disclosure, keyboard support, Escape dismissal, close-on-selection and 44px+ targets. Production HTML contract checked; browser interaction QA pending. |
 | Favicon | Added lightweight branded SVG using Next.js icon discovery. Production HTTP test verifies both pages advertise it and the asset is served as SVG below 1 KB. |
 | Page titles | Landing and dashboard now have distinct server-rendered titles with shared brand templating; production HTML tests prevent missing or duplicate titles. |
@@ -20,7 +20,7 @@ be repackaged as fake fixes just to reach twenty commits.
 | Success messages | Source save now confirms the actual returned name, clears fields only after a validated response and explicitly states metadata-only storage. Pending/duplicate-submit guard and separate alert on failure; request regressions covered. |
 | Error messages | Landing/dashboard research now separate accessible alerts from answers, check HTTP status and malformed responses, enforce a 20-second deadline, and explain network/rate-limit/timeout failures. Six request-boundary tests added; source/briefing states still need review. |
 | Placeholder text | Removed invented source/evidence metrics, blanket health claims and unsupported integration/delivery promises. Landing distinguishes implemented metadata/API features from roadmap; dashboard uses actual list counts (including zero), explicit loading/error/stale states and unmeasured evidence. Briefings labelled in-memory, not delivered. |
-| Unused navigation | Pending review |
+| Unused navigation | All workspace links target real sections. Replaced static Overview highlight with hash-aware current-section navigation and aria-current; renamed misleading Exit link to Home. Keyboard skip links bypass repeated navigation. Production HTML contract and destinations tested; browser history/focus interaction QA pending. |
 | Mobile overflow | Pending viewport regression checks beyond the initial layout fix |
 | Clickable logo | Already links home on both pages; verify rather than duplicate |
 | Clickable phone | Needs a real approved contact number; do not invent one |
