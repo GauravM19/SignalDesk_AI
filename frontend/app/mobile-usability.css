@@ -1,4 +1,7 @@
 /* Control-level reflow and readability, separate from the initial grid overflow fix. */
+.more-sources summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-size: 0.875rem; font-weight: 700; }
+.more-sources summary:focus-visible { outline: 3px solid #7c9560; outline-offset: 3px; }
+.source-list a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.875rem; color: var(--ink); }
 .question-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .question-row input, .add-source input, .workspace-chat input {
   font-size: 1rem; line-height: 1.5; min-height: 44px;
