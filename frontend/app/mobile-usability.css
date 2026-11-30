@@ -20,6 +20,11 @@
 .preview-top, .cta { flex-wrap: wrap; gap: 24px; }
 .preview-top > *, .cta > * { min-width: 0; }
 .mobile-menu { z-index: 5; }
+.mobile-nav-links {
+  max-height: max(80px, calc(100vh - 120px));
+  max-height: max(80px, calc(100dvh - 120px));
+  overflow-y: auto; overscroll-behavior: contain;
+}
 button:disabled { cursor: not-allowed; opacity: 0.65; }
 button:focus-visible, input:focus-visible, a:focus-visible {
   outline: 3px solid #7c9560; outline-offset: 3px;

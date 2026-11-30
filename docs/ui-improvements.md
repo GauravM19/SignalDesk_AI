@@ -8,7 +8,7 @@ be repackaged as fake fixes just to reach twenty commits.
 | --- | --- |
 | Remove horizontal scrolling | Layout shrink/wrap rules implemented; production build passed. Browser viewport verification remains pending. |
 | Find broken links | Production-page audit checked 29 internal links across landing/dashboard including keyboard skip links; none broken. Audit runs in CI. |
-| Mobile menu | Implemented on landing page with native disclosure, keyboard support, Escape dismissal, close-on-selection and 44px+ targets. Production HTML contract checked; browser interaction QA pending. |
+| Mobile menu | Native disclosure supports Escape/selection focus restoration, outside-pointer and focus-out dismissal, listener cleanup, 44px+ targets and a bounded scrollable dropdown on short screens. Production HTML, handler logic and CSS contracts tested; browser interaction QA pending. |
 | Favicon | Added lightweight branded SVG using Next.js icon discovery. Production HTTP test verifies both pages advertise it and the asset is served as SVG below 1 KB. |
 | Page titles | Landing and dashboard now have distinct server-rendered titles with shared brand templating; production HTML tests prevent missing or duplicate titles. |
 | Meta descriptions | Landing and dashboard now have distinct descriptions that describe current prototype functionality; exact production HTML checked. |

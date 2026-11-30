@@ -18,3 +18,7 @@ test('mobile reflow contract stacks the demo form and removes fixed header heigh
   assert.match(mobile, /\.workspace-actions\s*\{[^}]*flex-wrap: wrap;/);
   assert.doesNotMatch(css, /overflow(?:-x)?:\s*hidden/, 'Reflow must not hide overflowing controls');
 });
+
+test('short-screen menu contract bounds the dropdown and preserves access through scrolling', () => {
+  assert.match(css, /\.mobile-nav-links\s*\{[^}]*100dvh[^}]*overflow-y: auto;/);
+});

@@ -1,5 +1,8 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+import { closeMenu, watchMenuDismissal } from '../lib/menu-dismissal.mjs';
+
 const links = [
   ['#product', 'Product'],
   ['#workflow', 'How it works'],
@@ -8,20 +11,24 @@ const links = [
 ];
 
 export default function SiteNavigation() {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (menu.current) return watchMenuDismissal(menu.current, document);
+  }, []);
   return <>
     <div className="nav-links">
       {links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
     </div>
-    <details className="mobile-menu" onKeyDown={event => {
+    <details ref={menu} className="mobile-menu" onKeyDown={event => {
       if (event.key === 'Escape' && event.currentTarget.open) {
-        event.currentTarget.open = false;
-        event.currentTarget.querySelector('summary')?.focus();
+        event.preventDefault();
+        closeMenu(event.currentTarget, true);
       }
     }}>
       <summary aria-controls="mobile-navigation">Menu</summary>
       <div id="mobile-navigation" className="mobile-nav-links" onClick={event => {
         if (event.target instanceof Element && event.target.closest('a')) {
-          event.currentTarget.closest('details')?.removeAttribute('open');
+          closeMenu(menu.current, true);
         }
       }}>
         {links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
