@@ -18,7 +18,7 @@ be repackaged as fake fixes just to reach twenty commits.
 | Compressed images | Conditional; current pages have no content images to compress |
 | Broken buttons | Research submits now prevent duplicate in-flight requests, disable submit while pending and enforce question bounds; other interactions/browser QA pending. |
 | Success messages | Source save now confirms the actual returned name, clears fields only after a validated response and explicitly states metadata-only storage. Pending/duplicate-submit guard and separate alert on failure; request regressions covered. |
-| Error messages | Landing/dashboard research now separate accessible alerts from answers, check HTTP status and malformed responses, enforce a 20-second deadline, and explain network/rate-limit/timeout failures. Six request-boundary tests added; source/briefing states still need review. |
+| Error messages | Research and source requests separate alerts from results and handle invalid responses/deadlines; workspace refresh failures retain prior records. Added a route render-error boundary with explicit retry/home/workspace recovery, no raw exception details, and a warning to verify uncertain saves. Render/callback tests pass; actual browser fault-injection QA pending. |
 | Placeholder text | Removed invented source/evidence metrics, blanket health claims and unsupported integration/delivery promises. Landing distinguishes implemented metadata/API features from roadmap; dashboard uses actual list counts (including zero), explicit loading/error/stale states and unmeasured evidence. Briefings labelled in-memory, not delivered. |
 | Unused navigation | All workspace links target real sections. Hash-aware current-section navigation and keyboard skip links implemented. Source records beyond the first five are reachable through native disclosure, with safe HTTP(S) feed links and explicit new-tab labels. Render tests cover all records, boundary counts and unsafe URLs. Browser history/focus interaction QA pending. |
 | Mobile overflow | Added control-specific reflow: demo input/button stack below 560px, workspace header grows with wrapped actions, and preview/CTA text wraps. CSS source contracts and delivered production CSS checked; actual viewport measurements still pending. |
@@ -48,3 +48,13 @@ On 24 November the managed preview launcher passed Vite-only flags to Next.js an
 failed to start. No mobile browser screenshots or viewport measurements are claimed.
 The production build and local HTTP link audit passed. GitHub Actions is the source
 of truth for remote CI status; this checklist is not a deployment confirmation.
+
+## Page-error recovery scope
+
+`app/error.tsx` catches unexpected failures in child page rendering; it does not
+replace request-level form errors, the custom 404, or cover failures in the root
+layout itself. Retry calls Next.js's boundary reset only on an explicit click.
+The recovery panel never receives the exception or performs a write request.
+Its text warns users to check records after an uncertain save rather than blindly
+resubmitting. Unit tests exercise rendering, privacy and the retry callback; they
+do not demonstrate a real browser crash/recovery flow.
