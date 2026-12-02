@@ -44,8 +44,14 @@ JavaScript-generated navigation must be covered separately by interaction testin
 
 ## Verification limits
 
+Use [Browser UI acceptance checks](browser-ui-qa.md) for the route/viewport matrix,
+keyboard flows, safe failure checks and evidence format. All browser results in
+that document are pending, not implied passes from code-level tests.
+
 On 24 November the managed preview launcher passed Vite-only flags to Next.js and
 failed to start. No mobile browser screenshots or viewport measurements are claimed.
+On 2 December a fresh attempt failed identically (`next dev --host ... --strictPort`).
+The launcher was stopped; working application scripts were not modified to compensate.
 The production build and local HTTP link audit passed. GitHub Actions is the source
 of truth for remote CI status; this checklist is not a deployment confirmation.
 

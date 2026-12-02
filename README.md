@@ -9,7 +9,7 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 
 | Area | Implemented | Important limitation |
 | --- | --- | --- |
-| Web interface | Landing page, dashboard, source creation, refresh and research form | Dashboard counters include illustrative values; they are not evaluation metrics |
+| Web interface | Landing page, dashboard, source creation, refresh, research form and recovery pages | Counts reflect loaded API records; evidence coverage is explicitly unmeasured. Final browser/mobile acceptance checks remain pending |
 | Source API | Create, list, look up and delete source records | URLs are stored as metadata; content is not fetched or indexed |
 | Storage | Source records persist in PostgreSQL | Briefings currently live in Java process memory and reset on restart |
 | Briefings | List and create briefing configurations; validate HH:mm delivery time | No background generation, scheduler or email delivery yet |
@@ -131,6 +131,11 @@ Invoke-RestMethod -Uri "http://localhost:4000/ai/chat" -Method Post -ContentType
 
 ## Run checks
 
+For browser, keyboard and mobile acceptance checks, use the
+[browser UI QA checklist](docs/browser-ui-qa.md). Its pending results are separate
+from automated test results. Track implementation progress in the
+[UI improvement tracker](docs/ui-improvements.md).
+
 From `node-ai`:
 
 ```powershell
@@ -162,3 +167,4 @@ PostgreSQL and Node.js/LangChain, with persistent source metadata, context-based
 AI generation, evidence-missing abstention, input validation and HTTP regression tests.
 
 Author: Gaurav Mahale
+
