@@ -6,6 +6,7 @@ import WorkspaceNavigation from '../components/WorkspaceNavigation';
 import { SourceList } from '../components/SourceList.mjs';
 import { requestResearch } from '../lib/research-request.mjs';
 import { saveSource } from '../lib/source-request.mjs';
+import { deleteSource } from '../lib/source-delete.mjs';
 import { fetchWorkspace } from '../lib/workspace-request.mjs';
 
 type Source = { id: string; name: string; type: string; url: string; status: string };
@@ -20,6 +21,8 @@ export default function Dashboard() {
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [savingSource, setSavingSource] = useState(false);
+  const [removingSource, setRemovingSource] = useState(false);
+  const [pendingRemovalId, setPendingRemovalId] = useState('');
   const sourceInFlight = useRef(false);
   const [sourceSuccess, setSourceSuccess] = useState('');
   const [sourceError, setSourceError] = useState('');
@@ -59,7 +62,7 @@ export default function Dashboard() {
 
   async function addSource(e: FormEvent) {
     e.preventDefault();
-    if (sourceInFlight.current || refreshing) return;
+    if (sourceInFlight.current || refreshInFlight.current || pendingRemovalId) return;
     sourceInFlight.current = true;
     setSavingSource(true);
     setSourceError('');
@@ -75,6 +78,26 @@ export default function Dashboard() {
     } finally {
       sourceInFlight.current = false;
       setSavingSource(false);
+    }
+  }
+
+  async function removeSource(source: Source) {
+    if (sourceInFlight.current || refreshInFlight.current || pendingRemovalId !== source.id) return;
+    sourceInFlight.current = true;
+    setRemovingSource(true);
+    setSourceError('');
+    setSourceSuccess('');
+    try {
+      const result = await deleteSource(source.id, API);
+      setSources(current => current.filter(item => item.id !== source.id));
+      setSourceSuccess(result.alreadyAbsent ? `${source.name} was already absent from the API. The list is updated.` : `Removed ${source.name} from saved sources.`);
+    } catch (error) {
+      setSourceError(error instanceof Error ? error.message : 'Could not confirm removal. Refresh the workspace.');
+    } finally {
+      sourceInFlight.current = false;
+      setRemovingSource(false);
+      setPendingRemovalId('');
+      document.getElementById('sources-title')?.focus();
     }
   }
 
@@ -99,7 +122,7 @@ export default function Dashboard() {
 
   return <main className="workspace">
     <a className="skip-link" href="#overview">Skip to workspace content</a>
-    <header className="workspace-nav"><a className="brand" href="/" aria-label="SignalDesk home"><span className="brand-mark" aria-hidden="true">S</span> SignalDesk</a><div className="workspace-actions"><button className="refresh-button" onClick={loadWorkspace} disabled={refreshing || savingSource} aria-label="Refresh workspace data">{refreshing ? 'Refreshing…' : '↻ Refresh'}</button><div className="workspace-user"><span className="avatar" aria-hidden="true">GM</span> Gaurav Mahale <a href="/">Home</a></div></div></header>
+    <header className="workspace-nav"><a className="brand" href="/" aria-label="SignalDesk home"><span className="brand-mark" aria-hidden="true">S</span> SignalDesk</a><div className="workspace-actions"><button className="refresh-button" onClick={loadWorkspace} disabled={refreshing || savingSource || removingSource || !!pendingRemovalId} aria-label="Refresh workspace data">{refreshing ? 'Refreshing…' : '↻ Refresh'}</button><div className="workspace-user"><span className="avatar" aria-hidden="true">GM</span> Gaurav Mahale <a href="/">Home</a></div></div></header>
     <div className="workspace-body">
       <aside aria-label="Workspace navigation"><div className="aside-label">WORKSPACE</div><WorkspaceNavigation /><div className="aside-footer">Prototype workspace</div></aside>
       <section id="overview" className="dashboard" tabIndex={-1} aria-label="Workspace overview">
@@ -109,7 +132,7 @@ export default function Dashboard() {
         <div className="stats"><div><span>Saved sources</span><strong>{workspaceLoaded ? sources.length : refreshing ? 'Loading…' : 'Not loaded'}</strong><small>{workspaceLoaded && workspaceError ? 'Last loaded records; refresh failed' : 'Metadata only; not indexed'}</small></div><div><span>Briefing records</span><strong>{workspaceLoaded ? briefings.length : refreshing ? 'Loading…' : 'Not loaded'}</strong><small>{workspaceLoaded && workspaceError ? 'Last loaded records; refresh failed' : 'In-memory API records'}</small></div><div><span>Evidence coverage</span><strong>Not measured</strong><small>Citation retrieval is not implemented</small></div></div>
         <div className="dash-grid">
           <div id="briefings" className="panel"><div className="panel-head"><div><div className="panel-label">BRIEFING RECORDS</div><h2>Briefing preview</h2></div><span className="chip">IN MEMORY</span></div>{briefings.length ? briefings.map((b, i) => <div className="briefing-row" key={`${b.title}-${i}`}><span className="briefing-icon" aria-hidden="true">✦</span><div><strong>{b.title}</strong><p>{b.summary}</p><small>{b.topic} · Requested time {b.deliveryTime} · No automatic delivery</small></div></div>) : <div className="empty-state">{refreshing ? 'Loading briefing records…' : !workspaceLoaded ? 'Briefing records have not loaded. Use Refresh to try again.' : 'No briefing records returned by the API.'}</div>}</div>
-          <div id="sources" className="panel"><div className="panel-head"><div><div className="panel-label">SOURCE LIBRARY</div><h2>Saved sources</h2></div><span className="count" aria-label={`${sources.length} saved sources`}>{sources.length}</span></div><SourceList sources={sources} /><form className="add-source" onSubmit={addSource} aria-label="Save a source" aria-busy={savingSource}><label className="form-label" htmlFor="source-name">Source name</label><input id="source-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Technology news" required maxLength={255} disabled={savingSource} /><label className="form-label" htmlFor="source-url">RSS feed URL</label><input id="source-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.org/feed.xml" aria-describedby="source-url-help" required maxLength={1000} disabled={savingSource} /><p className="field-help" id="source-url-help">Use an HTTP or HTTPS feed URL without login details. Saving stores metadata only.</p><button type="submit" disabled={savingSource || refreshing}>{savingSource ? 'Saving…' : 'Save source'}</button></form>{savingSource && <p role="status">Saving source metadata…</p>}{sourceSuccess && <p className="form-message" role="status">{sourceSuccess}</p>}{sourceError && <p className="research-error" role="alert">{sourceError}</p>}{message && <p className="form-message" role="status" aria-live="polite">{message}</p>}</div>
+          <div id="sources" className="panel"><div className="panel-head"><div><div className="panel-label">SOURCE LIBRARY</div><h2 id="sources-title" tabIndex={-1}>Saved sources</h2></div><span className="count" aria-label={`${sources.length} saved sources`}>{sources.length}</span></div><SourceList sources={sources} pendingRemovalId={pendingRemovalId} busy={savingSource || removingSource || refreshing} onRequestRemoval={source => { setPendingRemovalId(source.id); setSourceError(''); setSourceSuccess(''); }} onConfirmRemoval={removeSource} onCancelRemoval={() => { const id = pendingRemovalId; setPendingRemovalId(''); requestAnimationFrame(() => document.getElementById(`remove-source-${id}`)?.focus()); }} /><form className="add-source" onSubmit={addSource} aria-label="Save a source" aria-busy={savingSource}><label className="form-label" htmlFor="source-name">Source name</label><input id="source-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Technology news" required maxLength={255} disabled={savingSource || removingSource || !!pendingRemovalId} /><label className="form-label" htmlFor="source-url">RSS feed URL</label><input id="source-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.org/feed.xml" aria-describedby="source-url-help" required maxLength={1000} disabled={savingSource || removingSource || !!pendingRemovalId} /><p className="field-help" id="source-url-help">Use an HTTP or HTTPS feed URL without login details. Saving stores metadata only.</p><button type="submit" disabled={savingSource || removingSource || refreshing || !!pendingRemovalId}>{savingSource ? 'Saving…' : 'Save source'}</button></form>{savingSource && <p role="status">Saving source metadata…</p>}{sourceSuccess && <p className="form-message" role="status">{sourceSuccess}</p>}{sourceError && <p className="research-error" role="alert">{sourceError}</p>}{message && <p className="form-message" role="status" aria-live="polite">{message}</p>}</div>
         </div>
         <div id="chat" className="chat-banner"><div><span className="chat-spark" aria-hidden="true">✦</span><strong>Ask SignalDesk</strong><p>This prototype sends your question without source context; demo responses are not evidence-backed.</p></div><form className="workspace-chat" onSubmit={askResearch} aria-label="Research question" aria-busy={researching}><label className="sr-only" htmlFor="research-question">Research question</label><input id="research-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a research question..." required minLength={3} maxLength={500} disabled={researching} /><button type="submit" disabled={researching}>{researching ? 'Researching…' : 'Run research'}</button></form></div>
         {researching && <p role="status">Waiting for the AI service…</p>}

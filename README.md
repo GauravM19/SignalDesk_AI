@@ -9,7 +9,7 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 
 | Area | Implemented | Important limitation |
 | --- | --- | --- |
-| Web interface | Landing page, dashboard, source creation, refresh, research form and recovery pages | Counts reflect loaded API records; evidence coverage is explicitly unmeasured. Final browser/mobile acceptance checks remain pending |
+| Web interface | Landing page, dashboard, source creation/removal with confirmation, refresh, research form and recovery pages | Counts reflect loaded API records; evidence coverage is explicitly unmeasured. Final browser/mobile acceptance checks remain pending |
 | Source API | Create, list, look up and delete source records | URLs are stored as metadata; content is not fetched or indexed |
 | Storage | Source records persist in PostgreSQL | Briefings currently live in Java process memory and reset on restart |
 | Briefings | List and create briefing configurations; validate HH:mm delivery time | No background generation, scheduler or email delivery yet |

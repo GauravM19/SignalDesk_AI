@@ -1,4 +1,8 @@
 /* Control-level reflow and readability, separate from the initial grid overflow fix. */
+.source-list button { min-height: 44px; padding: 10px 14px; margin: 4px 8px 4px 0; font-size: 0.875rem; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); cursor: pointer; }
+.source-removal { border: 1px solid #c87878; padding: 12px; border-radius: 8px; }
+.source-removal p { font-size: 1rem; line-height: 1.6; }
+.source-removal button:first-of-type { background: #982c2c; color: white; }
 .more-sources summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-size: 0.875rem; font-weight: 700; }
 .more-sources summary:focus-visible { outline: 3px solid #7c9560; outline-offset: 3px; }
 .source-list a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.875rem; color: var(--ink); }

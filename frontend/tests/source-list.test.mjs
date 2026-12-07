@@ -38,3 +38,34 @@ test('source list escapes untrusted names rather than rendering markup', () => {
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img/);
 });
+
+function buttons(element) {
+  if (!element || typeof element !== 'object') return [];
+  return [...(element.type === 'button' ? [element] : []), ...[element.props?.children].flat(Infinity).flatMap(buttons)];
+}
+
+test('source removal requires a separate confirmation and provides cancellation', () => {
+  let requests = 0, removals = 0, cancellations = 0;
+  const props = { sources: sources(1), onRequestRemoval: () => requests++, onConfirmRemoval: () => removals++, onCancelRemoval: () => cancellations++ };
+  const initial = SourceList(props);
+  assert.equal(removals, 0);
+  assert.equal(buttons(initial).length, 1);
+  buttons(initial)[0].props.onClick();
+  assert.equal(requests, 1);
+  assert.equal(removals, 0);
+  const confirming = SourceList({ ...props, pendingRemovalId: '0', busy: false });
+  assert.match(renderToStaticMarkup(confirming), /cannot be undone from this page/);
+  const [confirm, cancel] = buttons(confirming);
+  assert.equal(cancel.props.autoFocus, true);
+  cancel.props.onClick();
+  assert.equal(cancellations, 1);
+  assert.equal(removals, 0);
+  confirm.props.onClick();
+  assert.equal(removals, 1);
+});
+
+test('pending source requests disable all confirmation controls', () => {
+  const props = { sources: sources(2), pendingRemovalId: '0', busy: true, onRequestRemoval: () => {}, onConfirmRemoval: () => {}, onCancelRemoval: () => {} };
+  assert.ok(buttons(SourceList(props)).every(button => button.props.disabled));
+  assert.match(renderToStaticMarkup(createElement(SourceList, props)), /Removing…/);
+});

@@ -68,6 +68,10 @@ own vertical scroll area is intentional, not a document-overflow failure.
 | --- | --- |
 | Save a valid test RSS source | Saving state; one POST; success names the saved source; fields clear; metadata-only limitation stated |
 | Blank name or invalid URL | No successful save; understandable validation; entered values retained |
+| Select Remove source, then Keep source | No DELETE request; record retained; focus returns to its remove control |
+| Confirm removal of a disposable test source | One DELETE; controls disabled while pending; successful 204 removes the record and updates count |
+| Removal API returns 404 | Record reconciled as already absent; no automatic second request |
+| Removal network/API failure | Record retained; separate error alert; refresh before retrying an uncertain removal |
 | Java API unavailable during refresh | Error alert; previously loaded records retained and labelled stale; no invented counts |
 | API returns empty lists | Zero counts, not demo fallbacks |
 | Research question below 3 or above 500 characters | Validation prevents a request; no false answer |
@@ -91,3 +95,16 @@ credentials and personal data. File a concrete failure before changing CSS.
 Do not mark the overall mobile/accessibility pass complete until the matrix and
 keyboard/form checks have recorded results. This is a practical regression pass,
 not a formal accessibility certification.
+
+## Source removal implementation (7 December 2026)
+
+The dashboard uses the existing Java DELETE endpoint only after a separate
+confirmation. Cancel is initially focused; save/refresh/other removal controls
+are disabled during conflicting operations. After an attempted removal, focus
+returns to the source-library heading. The record is removed locally only for
+204 (removed) or 404 (already absent). Network failures and other responses retain
+it and ask for a refresh; there is no automatic retry or optimistic deletion.
+
+Request tests use injected responses, not a live database. Render/callback tests
+cover confirmation and cancellation, not real browser focus. The source-removal
+part of issue #3 is implemented; real syncing and ingest status remain unimplemented.
