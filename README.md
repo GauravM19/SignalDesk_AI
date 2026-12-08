@@ -112,6 +112,9 @@ If PowerShell blocks `npm.ps1`, use `npm.cmd` instead of changing the system's e
 ```
 
 The context is caller-supplied text, not automatically retrieved evidence.
+Research answers on both pages include a Copy answer action. It copies the
+evidence-status label along with the answer, and shows manual-copy guidance if
+browser clipboard permission or support is unavailable.
 
 - No API key: `mode: "demo"`, `grounded: false`.
 - Key configured but context missing/blank: `status: "insufficient_evidence"`;

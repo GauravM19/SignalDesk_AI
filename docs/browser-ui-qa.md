@@ -68,6 +68,7 @@ own vertical scroll area is intentional, not a document-overflow failure.
 | --- | --- |
 | Save a valid test RSS source | Saving state; one POST; success names the saved source; fields clear; metadata-only limitation stated |
 | Blank name or invalid URL | No successful save; understandable validation; entered values retained |
+| Search loaded source metadata, then clear | Name/type/URL terms filter the displayed rows without changing the saved-source count; clearing restores the list |
 | Select Remove source, then Keep source | No DELETE request; record retained; focus returns to its remove control |
 | Confirm removal of a disposable test source | One DELETE; controls disabled while pending; successful 204 removes the record and updates count |
 | Removal API returns 404 | Record reconciled as already absent; no automatic second request |
@@ -78,6 +79,9 @@ own vertical scroll area is intentional, not a document-overflow failure.
 | Submit research twice rapidly | One in-flight request; pending state and disabled submit |
 | AI service unavailable or returns an error | Alert separate from answer; safe retry guidance; no raw upstream details |
 | Demo response, no model key | Explicit demo/not-evidence-backed label |
+| Paste optional dashboard context | Character count and 12,000 limit; context goes to the AI service only on research submission; no automatic retrieval claim |
+| Copy a research answer | Clipboard includes status label and answer; success appears only after the write succeeds |
+| Deny clipboard permission | Manual-copy guidance, no false success, original answer remains selectable |
 | Uncertain source save | Refresh and inspect records before resubmitting; do not assume failure means no write |
 
 Use the browser's request-blocking controls for service-unavailable checks and

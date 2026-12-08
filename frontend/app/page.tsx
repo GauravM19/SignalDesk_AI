@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import SiteNavigation from './components/SiteNavigation';
 import SiteFooter from './components/SiteFooter';
+import CopyAnswer from './components/CopyAnswer';
 import { requestResearch } from './lib/research-request.mjs';
 
 const features = [
@@ -68,7 +69,7 @@ export default function Home() {
 
     <section id="demo" className="demo-section">
       <div><div className="section-kicker">TRY THE AI SERVICE</div><h2>Ask a question. Check its limits.</h2><p>This form sends no source context. Without a model key the service returns a demo; with a key it reports insufficient evidence. Source-grounded research is not available here yet.</p><div className="prompt-list">{prompts.map(prompt => <button key={prompt} className="prompt-chip" disabled={loading} onClick={() => setQuestion(prompt)}>{prompt}</button>)}</div></div>
-      <div className="chat-card"><div className="chat-label">RESEARCH CHAT</div><form className="question-row" aria-label="Demo research question" aria-busy={loading} onSubmit={e => { e.preventDefault(); void ask(); }}><label className="sr-only" htmlFor="demo-question">Research question</label><input id="demo-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder="What changed in AI this week?" required minLength={3} maxLength={500} disabled={loading} /><button type="submit" disabled={loading}>{loading ? 'Researching…' : 'Ask'}</button></form>{loading && <p role="status">Waiting for the AI service…</p>}{error && <p className="research-error" role="alert">{error}</p>}{answer && <div className="answer" role="status"><strong>{answerLabel}</strong><p>{answer}</p></div>}</div>
+      <div className="chat-card"><div className="chat-label">RESEARCH CHAT</div><form className="question-row" aria-label="Demo research question" aria-busy={loading} onSubmit={e => { e.preventDefault(); void ask(); }}><label className="sr-only" htmlFor="demo-question">Research question</label><input id="demo-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder="What changed in AI this week?" required minLength={3} maxLength={500} disabled={loading} /><button type="submit" disabled={loading}>{loading ? 'Researching…' : 'Ask'}</button></form>{loading && <p role="status">Waiting for the AI service…</p>}{error && <p className="research-error" role="alert">{error}</p>}{answer && <div className="answer" role="status"><strong>{answerLabel}</strong><p>{answer}</p><CopyAnswer key={`${answerLabel}:${answer}`} answer={answer} label={answerLabel} /></div>}</div>
     </section>
 
     <section id="product" className="cta"><div><div className="section-kicker">EXPLORE THE PROTOTYPE</div><h2>See what works today and what comes next.</h2></div><a className="primary" href="/dashboard">Open workspace</a></section>

@@ -1,4 +1,6 @@
 /* Control-level reflow and readability, separate from the initial grid overflow fix. */
+.answer-copy button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--ink); border-radius: 6px; background: white; color: var(--ink); font-size: 0.875rem; cursor: pointer; }
+.answer-copy p { font-size: 0.875rem; line-height: 1.6; }
 .context-editor { margin: 20px 0; padding: 16px; background: white; border: 1px solid var(--line); border-radius: 8px; }
 .context-editor summary { min-height: 44px; cursor: pointer; padding: 10px 0; }
 .context-editor label { display: block; }
