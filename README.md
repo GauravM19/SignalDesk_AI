@@ -14,7 +14,7 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 | Storage | Source records persist in PostgreSQL | Briefings currently live in Java process memory and reset on restart |
 | Briefings | List and create briefing configurations; validate HH:mm delivery time | No background generation, scheduler or email delivery yet |
 | AI chat | Demo responses or OpenAI/LangChain generation from supplied context | No retrieval, citation generation or faithfulness verification yet |
-| Summarisation | Validated title input and a deterministic demo response | Does not summarise source content, even when an API key is configured |
+| Summarisation | Validated title input and an explicitly labelled deterministic demo (`mode: demo`, `contentSummarised: false`) | Does not fetch, summarise or index source content, even when an API key is configured; citations remain empty |
 | Quality checks | TypeScript builds, HTTP regression tests and Java tests in CI | Provider tests use mocks, not paid OpenAI calls |
 
 ## Architecture

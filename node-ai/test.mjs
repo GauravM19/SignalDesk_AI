@@ -213,6 +213,11 @@ test('summarise returns the trimmed title', async () => {
   const body = await response.json();
   assert.equal(body.title, 'Research notes');
   assert.ok(Array.isArray(body.keyPoints));
+  assert.equal(body.mode, 'demo');
+  assert.equal(body.contentSummarised, false);
+  assert.deepEqual(body.citations, []);
+  assert.match(body.summary, /No source content was supplied or summarised/);
+  assert.doesNotMatch(JSON.stringify(body), /ready for indexing|Connect OpenAI to replace|Source successfully accepted/);
 });
 
 test('malformed JSON is rejected before reaching the chat handler', async () => {

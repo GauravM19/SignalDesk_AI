@@ -87,8 +87,11 @@ app.post('/ai/summarise', (req, res) => {
   const { title } = parsed.data;
   return res.json({
     title,
-    summary: `A concise SignalDesk summary for ${title}. Connect OpenAI to replace this safe demo output.`,
-    keyPoints: ['Source successfully accepted', 'Content is ready for indexing', 'Citations will be attached after ingestion']
+    summary: `Demo preview for “${title}”. No source content was supplied or summarised.`,
+    keyPoints: ['This endpoint accepts a title only.', 'Content fetching, summarisation and indexing are not implemented.'],
+    mode: 'demo',
+    contentSummarised: false,
+    citations: []
   });
 });
 
