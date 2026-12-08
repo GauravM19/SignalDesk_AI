@@ -36,6 +36,9 @@ test('all landing and dashboard links resolve in the production build', { timeou
     const base = `http://127.0.0.1:${server.address().port}`;
     const home = await fetch(base).then(response => response.text());
     const dashboard = await fetch(`${base}/dashboard`).then(response => response.text());
+    assert.match(dashboard, /<textarea[^>]*id="research-context"[^>]*maxLength="12000"/);
+    assert.match(dashboard, /aria-describedby="research-context-help"/);
+    assert.match(dashboard, /caller-supplied text, not retrieved or citation-verified evidence/);
     assert.match(home, /class="skip-link" href="#main-content"/);
     assert.match(home, /id="main-content" tabindex="-1"/);
     assert.match(dashboard, /class="skip-link" href="#overview"/);

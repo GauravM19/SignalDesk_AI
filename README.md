@@ -26,8 +26,10 @@ snapshot and disables filtering while a removal confirmation is active.
 - Browser → Next.js frontend on port 3000.
 - Browser → Java REST API on port 8080 → PostgreSQL on port 5432.
 - Browser → Node AI service on port 4000 → OpenAI when configured.
-- The current frontend sends questions without source context. With OpenAI enabled,
-  those requests correctly return an insufficient-evidence answer until retrieval is added.
+- The dashboard accepts optional pasted source context (up to 12,000 characters).
+  It is caller-supplied text, not retrieval or verified evidence; do not paste secrets
+  or personal data. Without context, configured models abstain. The landing demo
+  continues to send questions without context. With no API key, both return demos.
 - The pgvector-capable database image is present, but embeddings and vector search are not implemented.
 
 ## Run with Docker

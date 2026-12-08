@@ -1,4 +1,9 @@
 /* Control-level reflow and readability, separate from the initial grid overflow fix. */
+.context-editor { margin: 20px 0; padding: 16px; background: white; border: 1px solid var(--line); border-radius: 8px; }
+.context-editor summary { min-height: 44px; cursor: pointer; padding: 10px 0; }
+.context-editor label { display: block; }
+.context-editor textarea { display: block; width: 100%; min-width: 0; min-height: 140px; resize: vertical; font: inherit; font-size: 1rem; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
+.context-editor :focus-visible { outline: 3px solid #7c9560; outline-offset: 3px; }
 .source-search input { width: 100%; min-width: 0; min-height: 44px; font-size: 1rem; border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
 .source-search > button { min-height: 44px; padding: 10px; }
 .source-list button { min-height: 44px; padding: 10px 14px; margin: 4px 8px 4px 0; font-size: 0.875rem; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); cursor: pointer; }

@@ -1,15 +1,19 @@
 /** Shared request boundary: never turn transport failures into AI answers. */
-export async function requestResearch(question, baseUrl, fetcher = fetch) {
+export async function requestResearch(question, baseUrl, fetcher = fetch, context = '') {
   const trimmed = question.trim();
   if (trimmed.length < 3 || trimmed.length > 500) {
     throw new Error('Enter a question between 3 and 500 characters.');
   }
+  if (typeof context !== 'string' || context.trim().length > 12000) {
+    throw new Error('Source context must be text up to 12,000 characters.');
+  }
+  const cleanContext = context.trim();
   let response;
   try {
     response = await fetcher(`${baseUrl.replace(/\/$/, '')}/ai/chat`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ question: trimmed }),
+      body: JSON.stringify({ question: trimmed, ...(cleanContext ? { context: cleanContext } : {}) }),
       signal: AbortSignal.timeout(20000)
     });
   } catch (error) {

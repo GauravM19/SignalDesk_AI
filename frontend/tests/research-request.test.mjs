@@ -2,6 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { requestResearch } from '../app/lib/research-request.mjs';
 
+test('research sends bounded caller-supplied context without claiming retrieval', async () => {
+  const result = await requestResearch('What is the policy?', 'http://ai', async (_url, options) => {
+    assert.deepEqual(JSON.parse(options.body), { question: 'What is the policy?', context: 'Response target: two days.' });
+    return Response.json({ answer: 'Two days', mode: 'openai', contextProvided: true });
+  }, '  Response target: two days.  ');
+  assert.match(result.label, /not been verified/);
+});
+
+test('research rejects oversized or non-text context before making a request', async () => {
+  for (const context of ['x'.repeat(12001), 5, null]) {
+    await assert.rejects(requestResearch('Question', 'http://ai', () => assert.fail('Must not fetch'), context), /12,000/);
+  }
+});
+
+test('research accepts the context boundary and omits whitespace-only context', async () => {
+  for (const context of ['x'.repeat(12000), '   ']) {
+    await requestResearch('Question', 'http://ai', async (_url, options) => {
+      const body = JSON.parse(options.body);
+      assert.equal(body.context, context.trim() || undefined);
+      return Response.json({ answer: 'Example', mode: 'demo' });
+    }, context);
+  }
+});
+
 test('research validates trimmed question bounds before making a request', async () => {
   for (const question of ['', '  ab  ', 'x'.repeat(501)]) {
     await assert.rejects(requestResearch(question, 'http://ai', () => assert.fail('Must not fetch')), /3 and 500/);
