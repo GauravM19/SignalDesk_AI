@@ -19,6 +19,10 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 
 ## Architecture
 
+The dashboard can search loaded source names, types and URLs. This is a local
+metadata filter, not full-text feed retrieval. It preserves the saved-source
+snapshot and disables filtering while a removal confirmation is active.
+
 - Browser → Next.js frontend on port 3000.
 - Browser → Java REST API on port 8080 → PostgreSQL on port 5432.
 - Browser → Node AI service on port 4000 → OpenAI when configured.
