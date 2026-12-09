@@ -1,9 +1,12 @@
 import express, { type ErrorRequestHandler } from 'express';
 import cors from 'cors';
 import { z } from 'zod';
-import { ChatOpenAI } from '@langchain/openai';
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import { installShutdown } from './shutdown.js';
+import { readProviderConfig, createResearchModel } from './provider.js';
+
+// Invalid explicit configuration fails at startup; never silently switch providers.
+const provider = readProviderConfig(process.env);
 
 export const app = express();
 app.use(cors());
@@ -19,12 +22,12 @@ export const SummariseRequest = z.object({
   title: z.string().trim().min(1, 'Title is required.').max(200, 'Title is too long.')
 });
 
-const demoAnswer = (question: string) => `This is a demo response for “${question}”, not an evidence-grounded answer. No sources have been retrieved. Configure OPENAI_API_KEY and supply source context to enable AI research.`;
+const demoAnswer = (question: string) => `This is a demo response for “${question}”, not an evidence-grounded answer. No sources have been retrieved. Configure an LLM provider and supply source context to enable AI research.`;
 
 app.get('/health', (_req, res) => res.json({
   status: 'ok',
   service: 'signaldesk-node-ai',
-  mode: process.env.OPENAI_API_KEY ? 'openai' : 'demo'
+  mode: provider.provider
 }));
 
 app.post('/ai/chat', async (req, res) => {
@@ -32,7 +35,7 @@ app.post('/ai/chat', async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
   const { question, context } = parsed.data;
-  if (!process.env.OPENAI_API_KEY) {
+  if (provider.provider === 'demo') {
     return res.json({ answer: demoAnswer(question), citations: [], grounded: false, mode: 'demo' });
   }
 
@@ -42,18 +45,13 @@ app.post('/ai/chat', async (req, res) => {
       answer: 'I cannot answer from evidence yet. Supply source context with your question.',
       citations: [],
       grounded: false,
-      mode: 'openai',
+      mode: provider.provider,
       status: 'insufficient_evidence'
     });
   }
 
   try {
-    const model = new ChatOpenAI({
-      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-      temperature: 0.1,
-      timeout: 15000,
-      maxRetries: 1
-    });
+    const model = createResearchModel(provider);
     const response = await model.invoke([
       new SystemMessage('You are SignalDesk, a precise research assistant. Answer only from the supplied context. If evidence is missing, say so. Keep the answer concise.'),
       new HumanMessage(`Question: ${question}\nContext:\n${context}`)
@@ -70,7 +68,7 @@ app.post('/ai/chat', async (req, res) => {
     // Keep grounding unverified until citation/claim checks are implemented.
     return res.json({
       answer, citations: [], grounded: false, groundingStatus: 'unverified',
-      contextProvided: true, mode: 'openai'
+      contextProvided: true, mode: provider.provider
     });
   } catch {
     return res.status(502).json({
@@ -137,4 +135,5 @@ if (process.env.NODE_ENV !== 'test') {
   const server = app.listen(port, () => console.log(`SignalDesk AI listening on ${port}`));
   installShutdown(server);
 }
+
 

@@ -18,7 +18,7 @@ before(async () => {
   child = fork('-e', [script], {
     cwd: new URL('.', import.meta.url),
     execArgv: ['--import', 'tsx'],
-    env: { ...process.env, NODE_ENV: 'test', OPENAI_API_KEY: '' },
+    env: { ...process.env, NODE_ENV: 'test', AI_PROVIDER: 'demo', OPENAI_API_KEY: '', GEMINI_API_KEY: '' },
     stdio: ['ignore', 'inherit', 'inherit', 'ipc']
   });
   const [message] = await once(child, 'message', {
@@ -87,7 +87,7 @@ async function withProviderMock(mockBody, run) {
   `;
   const server = fork('-e', [script], {
     cwd: new URL('.', import.meta.url), execArgv: ['--import', 'tsx'],
-    env: { ...process.env, NODE_ENV: 'test', OPENAI_API_KEY: 'test-only-not-a-real-key' },
+    env: { ...process.env, NODE_ENV: 'test', AI_PROVIDER: 'openai', OPENAI_MODEL: 'gpt-4o-mini', OPENAI_API_KEY: 'test-only-not-a-real-key' },
     stdio: ['ignore', 'inherit', 'inherit', 'ipc']
   });
   try {
@@ -265,7 +265,7 @@ test('configured AI abstains without context and never invokes the provider', as
   const server = fork('-e', [script], {
     cwd: new URL('.', import.meta.url),
     execArgv: ['--import', 'tsx'],
-    env: { ...process.env, NODE_ENV: 'test', OPENAI_API_KEY: 'test-only-not-a-real-key' },
+    env: { ...process.env, NODE_ENV: 'test', AI_PROVIDER: 'openai', OPENAI_MODEL: 'gpt-4o-mini', OPENAI_API_KEY: 'test-only-not-a-real-key' },
     stdio: ['ignore', 'inherit', 'inherit', 'ipc']
   });
   try {
@@ -293,4 +293,5 @@ test('configured AI abstains without context and never invokes the provider', as
     }
   }
 });
+
 

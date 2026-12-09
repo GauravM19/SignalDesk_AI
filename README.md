@@ -13,7 +13,7 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 | Source API | Create, list, look up and delete source records | URLs are stored as metadata; content is not fetched or indexed |
 | Storage | Source records and briefing drafts persist through JPA in PostgreSQL | The current development schema uses Hibernate update; versioned migrations and backups remain production work |
 | Briefings | List and create saved draft configurations with stable UUIDs, creation timestamps and bounded fields | No generated content, background scheduler or email delivery yet; `generatedAt` is null |
-| AI chat | Demo responses or OpenAI/LangChain generation from supplied context | No retrieval, citation generation or faithfulness verification yet |
+| AI chat | Demo responses or OpenAI/Gemini generation through LangChain from supplied context | No retrieval, citation generation or faithfulness verification yet; provider availability/billing must be checked separately |
 | Summarisation | Validated title input and an explicitly labelled deterministic demo (`mode: demo`, `contentSummarised: false`) | Does not fetch, summarise or index source content, even when an API key is configured; citations remain empty |
 | Quality checks | TypeScript builds, HTTP regression tests and Java tests in CI | Provider tests use mocks, not paid OpenAI calls |
 
@@ -25,7 +25,7 @@ snapshot and disables filtering while a removal confirmation is active.
 
 - Browser → Next.js frontend on port 3000.
 - Browser → Java REST API on port 8080 → PostgreSQL on port 5432.
-- Browser → Node AI service on port 4000 → OpenAI when configured.
+- Browser → Node AI service on port 4000 → the explicitly configured OpenAI or Gemini provider.
 - The dashboard accepts optional pasted source context (up to 12,000 characters).
   It is caller-supplied text, not retrieval or verified evidence; do not paste secrets
   or personal data. Without context, configured models abstain. The landing demo
@@ -63,17 +63,21 @@ unless you deliberately want to delete the database volume.
 
 ## Configuration and secrets
 
-- Leave `OPENAI_API_KEY` empty for demo mode.
-- Set it in your local `.env` to enable the provider, then recreate the AI container:
-  `docker compose up -d --force-recreate node-ai`.
+- Set `AI_PROVIDER=demo` to guarantee no LLM calls. With no explicit provider,
+  `OPENAI_API_KEY` retains the original auto-detection behaviour; no key means demo.
+- Select `AI_PROVIDER=openai` with `OPENAI_API_KEY` and optional `OPENAI_MODEL`,
+  or `AI_PROVIDER=gemini` with **both** `GEMINI_API_KEY` and `GEMINI_MODEL`.
+  Then rebuild/recreate: `docker compose up -d --build node-ai`.
+- Follow the [LLM setup and verification guide](docs/llm-providers.md).
+  Health mode reflects configuration only; a real contextual request verifies connectivity.
 - Never commit API keys or paste them into issues, screenshots or logs.
 - `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` configure the Compose database.
   The example credentials are local-development defaults, not production secrets.
 - Compose supplies `SPRING_DATASOURCE_*` to Java. The example's `DATABASE_URL`
   is not consumed by the current Compose configuration.
-- `OPENAI_MODEL` is read by the Node service (default: `gpt-4o-mini`).
-  To override it in Docker, explicitly pass it through the `node-ai.environment`
-  section; adding it to `.env` alone does not expose it to that container.
+- Compose forwards the provider selector, model IDs and server-side keys to Node.
+  `OPENAI_MODEL` defaults to `gpt-4o-mini`; `GEMINI_MODEL` has no guessed default.
+  Free-tier eligibility, model availability and quota are provider/account-specific.
 
 ## Run services separately
 
@@ -116,17 +120,17 @@ Research answers on both pages include a Copy answer action. It copies the
 evidence-status label along with the answer, and shows manual-copy guidance if
 browser clipboard permission or support is unavailable.
 
-- No API key: `mode: "demo"`, `grounded: false`.
+- Demo configuration: `mode: "demo"`, `grounded: false`.
 - Key configured but context missing/blank: `status: "insufficient_evidence"`;
   the model is not invoked.
 - Successful model response: `groundingStatus: "unverified"`, `grounded: false`,
-  `contextProvided: true`. Supplying context does not prove faithfulness.
+  `contextProvided: true`, `mode: "openai"` or `"gemini"`. Supplying context does not prove faithfulness.
 - `citations` is currently empty; do not interpret it as a citation verification result.
 - Questions must contain 3–500 characters; context is limited to 12,000 characters.
 - Invalid JSON returns 400, oversized JSON returns 413, unsupported encoding returns 415,
   and provider failures return 502 with a safe error code.
 - Provider requests have a 15-second per-attempt timeout and at most one retry.
-  Total time may exceed 15 seconds when a retry occurs.
+  Total time may exceed 15 seconds when a retry occurs; completion output is capped at 1,024 tokens.
 
 PowerShell example:
 

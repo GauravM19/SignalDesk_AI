@@ -1,0 +1,113 @@
+# LLM providers: explicit, server-side selection
+
+SignalDesk can use **demo**, **OpenAI**, or **Gemini's OpenAI-compatible endpoint**.
+It uses the existing LangChain ChatOpenAI adapter; no extra provider SDK is needed.
+This is context-based generation, not automatic source retrieval or verified RAG.
+
+## Configure locally with Docker
+
+From the repository root, create `.env` only if it does not already exist:
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
+
+Choose exactly one configuration. The values shown as descriptions below are
+placeholders to replace, not working credentials or model IDs.
+
+**Gemini**:
+
+```dotenv
+AI_PROVIDER=gemini
+GEMINI_API_KEY=your_private_Gemini_API_key
+GEMINI_MODEL=a_compatible_model_ID_available_in_your_account
+```
+
+Create a key in [Google AI Studio](https://aistudio.google.com/api-keys).
+Choose a text model supported by Google's [OpenAI-compatible API](https://ai.google.dev/gemini-api/docs/openai).
+`GEMINI_MODEL` is intentionally required: SignalDesk does not guess which model
+is available on your account or promise free usage. Check the model's
+[pricing](https://ai.google.dev/gemini-api/docs/pricing) and your project's quota
+before making requests. A free tier, where eligible, is limited; enabling a key
+does not make hosting, database storage or all models free.
+
+**OpenAI**:
+
+```dotenv
+AI_PROVIDER=openai
+OPENAI_API_KEY=your_private_OpenAI_API_key
+OPENAI_MODEL=gpt-4o-mini
+```
+
+The default model is retained from the existing implementation; choose a compatible
+Chat Completions model available to your account. This adapter does not implement
+the Responses API. OpenAI API billing is separate from ChatGPT.
+
+**Demo** (never calls a provider, even if keys exist):
+
+```dotenv
+AI_PROVIDER=demo
+```
+
+An unset/empty `AI_PROVIDER` preserves the old behaviour: a nonblank
+`OPENAI_API_KEY` selects OpenAI; otherwise the service uses demo mode. Merely
+setting `GEMINI_API_KEY` never silently switches provider. Explicit provider
+selection with a missing key, missing Gemini model, or unknown provider fails at
+startup rather than silently falling back or sending a key to the wrong host.
+
+After saving:
+
+```powershell
+docker compose up -d --build node-ai
+curl.exe http://localhost:4000/health
+```
+
+Health `mode` reports **configuration only**, not a successful provider connection.
+If the service does not start, check `docker compose logs --tail=50 node-ai`.
+Keep API keys out of screenshots, chat, commits and browser code. Use only
+non-sensitive sample context until the selected provider's terms and your data
+handling requirements have been reviewed.
+
+## Verify an actual answer
+
+Open `/dashboard`, enter a question and expand **Optional source context**. The
+landing-page demo sends no context and will therefore abstain with a real provider.
+Alternatively, run this from a second PowerShell terminal:
+
+```powershell
+$body = @{
+  question = "What is the support response target?"
+  context = "The sample support policy requires an initial response within two working days."
+} | ConvertTo-Json
+Invoke-RestMethod -Uri "http://localhost:4000/ai/chat" -Method Post -ContentType "application/json" -Body $body
+```
+
+A successful response has `mode: gemini` or `mode: openai`, `contextProvided: true`,
+`groundingStatus: unverified`, `grounded: false` and empty `citations`.
+Do not mistake a model-generated answer for evaluated faithfulness.
+
+Without nonblank context the model is not called. Provider failures (including
+quota, authentication, model availability and timeouts) return a generic 502;
+no upstream credential or private source text is reflected. This means the public
+error deliberately does not diagnose which provider-specific problem occurred.
+
+## Limits and deployment boundary
+
+- Only the two fixed official provider endpoints can be selected. Arbitrary
+  base-URL overrides are not exposed as environment configuration.
+- Per request: up to 500 question characters and 12,000 context characters,
+  1,024 completion tokens, a 15-second per-attempt timeout and at most one retry.
+  This is not an account-wide spend cap or a complete abuse control.
+- The frontend's existing 20-second deadline may expire before the retried server
+  request finishes. It does not imply that provider usage has been cancelled.
+- Credentials are resolved once at startup; restart after changing them.
+- For hosting, put secrets in the host's secret settings, never `NEXT_PUBLIC_*`.
+  Add authentication, authorisation, restricted CORS and rate limits before
+  exposing this prototype with a paid or quota-limited provider key.
+
+## Verification
+
+Automated checks use fake keys and mocked model responses. They verify provider
+selection, SDK configuration, evidence-missing abstention and honest response
+labels. **No live Gemini or OpenAI request has been executed by these tests.**

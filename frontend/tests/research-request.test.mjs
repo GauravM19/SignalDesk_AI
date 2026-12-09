@@ -2,6 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { requestResearch } from '../app/lib/research-request.mjs';
 
+test('Gemini responses retain the unverified-evidence label instead of demo or grounded claims', async () => {
+  const result = await requestResearch('What is the policy?', 'http://ai', async () => Response.json({
+    answer: 'Two working days.', mode: 'gemini', contextProvided: true,
+    grounded: false, groundingStatus: 'unverified', citations: []
+  }), 'Sample policy');
+  assert.equal(result.answer, 'Two working days.');
+  assert.equal(result.label, 'AI response — evidence has not been verified');
+});
+
 test('research sends bounded caller-supplied context without claiming retrieval', async () => {
   const result = await requestResearch('What is the policy?', 'http://ai', async (_url, options) => {
     assert.deepEqual(JSON.parse(options.body), { question: 'What is the policy?', context: 'Response target: two days.' });
@@ -78,3 +87,4 @@ test('research distinguishes timeouts from network failures using safe messages'
     }), name === 'TypeError' ? /Cannot reach/ : /timed out/);
   }
 });
+
