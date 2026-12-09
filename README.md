@@ -11,8 +11,8 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 | --- | --- | --- |
 | Web interface | Landing page, dashboard, source creation/removal with confirmation, refresh, research form and recovery pages | Counts reflect loaded API records; evidence coverage is explicitly unmeasured. Final browser/mobile acceptance checks remain pending |
 | Source API | Create, list, look up and delete source records | URLs are stored as metadata; content is not fetched or indexed |
-| Storage | Source records persist in PostgreSQL | Briefings currently live in Java process memory and reset on restart |
-| Briefings | List and create briefing configurations; validate HH:mm delivery time | No background generation, scheduler or email delivery yet |
+| Storage | Source records and briefing drafts persist through JPA in PostgreSQL | The current development schema uses Hibernate update; versioned migrations and backups remain production work |
+| Briefings | List and create saved draft configurations with stable UUIDs, creation timestamps and bounded fields | No generated content, background scheduler or email delivery yet; `generatedAt` is null |
 | AI chat | Demo responses or OpenAI/LangChain generation from supplied context | No retrieval, citation generation or faithfulness verification yet |
 | Summarisation | Validated title input and an explicitly labelled deterministic demo (`mode: demo`, `contentSummarised: false`) | Does not fetch, summarise or index source content, even when an API key is configured; citations remain empty |
 | Quality checks | TypeScript builds, HTTP regression tests and Java tests in CI | Provider tests use mocks, not paid OpenAI calls |
@@ -162,7 +162,7 @@ They need no real API key and make no paid provider calls.
 
 1. Implement authorised ingestion, chunking, embeddings and retrieval.
 2. Add citation attribution and claim-level faithfulness evaluation.
-3. Persist briefings with stable identifiers and implement scheduling/delivery.
+3. Implement briefing generation, scheduling and delivery on top of persisted draft configurations.
 4. Add authentication, authorisation, restricted CORS and rate limiting.
 5. Add database migrations, backups, monitoring and deployment secrets management.
 
@@ -176,4 +176,21 @@ PostgreSQL and Node.js/LangChain, with persistent source metadata, context-based
 AI generation, evidence-missing abstention, input validation and HTTP regression tests.
 
 Author: Gaurav Mahale
+
+## Briefing persistence contract
+
+`POST /api/briefings` accepts `title` and `topic` (nonblank, at most 200 characters)
+and `time` (`HH:mm`). It trims the title/topic and returns **201 Created** with a
+stable `id`, persisted `createdAt`, `status: DRAFT`, and `generatedAt: null`.
+It does not claim to have scheduled or generated news. `GET /api/briefings/today`
+is retained for compatibility, but lists **all saved configurations**, newest first,
+not a filtered feed of today's generated briefings. An empty database returns `[]`.
+The previous in-memory demo/configurations cannot be recovered automatically;
+recreate any needed drafts once after upgrading. Do not remove the database volume.
+
+Java regression tests cover HTTP validation, actual JPA storage and closing/reopening
+an application against a temporary file database. These tests use **H2 in PostgreSQL
+compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
+verification is still required before production deployment.
+
 

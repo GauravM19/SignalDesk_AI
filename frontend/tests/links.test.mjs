@@ -56,6 +56,9 @@ test('all landing and dashboard links resolve in the production build', { timeou
     assert.match(home, /planned integrations, not connected services/);
     assert.match(dashboard, /Loading workspace records/);
     assert.match(dashboard, /Citation retrieval is not implemented/);
+    assert.match(dashboard, /Database-backed draft configurations/);
+    assert.match(dashboard, /Saved briefing drafts/);
+    assert.doesNotMatch(home + dashboard, /IN MEMORY|In-memory API records|Inspect in-memory/);
     assert.doesNotMatch(dashboard, /class="chip">READY/);
     assert.match(dashboard, /aria-label="Save a source" aria-busy="false"/);
     assert.match(dashboard, /<label class="form-label" for="source-name">Source name<\/label>/);
@@ -147,3 +150,4 @@ test('all landing and dashboard links resolve in the production build', { timeou
     await app.close();
   }
 });
+

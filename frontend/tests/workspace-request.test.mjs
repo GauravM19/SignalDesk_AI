@@ -15,7 +15,7 @@ test('workspace preserves empty lists as real zero counts, not demo fallbacks', 
 
 test('workspace accepts actual source and briefing records without inventing data', async () => {
   const sources = [{ id: '1', name: 'News', type: 'RSS', url: 'https://example.org', status: 'READY' }];
-  const briefings = [{ title: 'Demo', topic: 'AI', summary: 'Preview', deliveryTime: '08:00', status: 'READY' }];
+  const briefings = [{ id: '2', title: 'Demo', topic: 'AI', summary: 'Saved draft', deliveryTime: '08:00', status: 'DRAFT' }];
   const result = await fetchWorkspace('http://api', async url => Response.json(url.endsWith('/sources') ? sources : briefings));
   assert.deepEqual(result, { sources, briefings });
 });
@@ -26,9 +26,15 @@ test('workspace refuses a partial or failed snapshot', async () => {
   }
 });
 
+test('workspace rejects briefings without stable identifiers', async () => {
+  const briefing = { title: 'Daily', topic: 'AI', summary: 'Draft', deliveryTime: '08:00', status: 'DRAFT' };
+  await assert.rejects(fetchWorkspace('http://api', async url => Response.json(url.endsWith('/sources') ? [] : [briefing])), /invalid records/);
+});
+
 test('workspace rejects malformed JSON, wrong list shape and incomplete records', async () => {
   await assert.rejects(fetchWorkspace('http://api', async () => new Response('invalid')));
   for (const body of [null, {}, [null], [{}], [{ id: 5 }]]) {
     await assert.rejects(fetchWorkspace('http://api', async () => Response.json(body)), /invalid records/);
   }
 });
+

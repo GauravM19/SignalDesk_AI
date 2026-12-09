@@ -9,7 +9,7 @@ import { requestResearch } from './lib/research-request.mjs';
 const features = [
   ['01', 'Save source metadata', 'Store RSS source names and URLs through the Java API. Feed fetching and indexing are not implemented yet.'],
   ['02', 'Explore the AI boundary', 'Try the Node.js/LangChain service. Demo answers are labelled; configured models need source context to answer from evidence.'],
-  ['03', 'Preview briefing records', 'Inspect in-memory briefing records. Persistent briefings, scheduling and automatic delivery are planned.']
+  ['03', 'Inspect saved briefing drafts', 'Briefing configurations persist in the database. Generation, scheduling and automatic delivery are not implemented.']
 ];
 
 const prompts = [
@@ -76,4 +76,5 @@ export default function Home() {
     <SiteFooter />
   </main>;
 }
+
 

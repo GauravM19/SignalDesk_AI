@@ -11,7 +11,8 @@ export async function fetchWorkspace(baseUrl, fetcher = fetch) {
   };
   const [sources, briefings] = await Promise.all([
     read('/api/sources', ['id', 'name', 'type', 'url', 'status']),
-    read('/api/briefings/today', ['title', 'topic', 'summary', 'deliveryTime', 'status'])
+    read('/api/briefings/today', ['id', 'title', 'topic', 'summary', 'deliveryTime', 'status'])
   ]);
   return { sources, briefings };
 }
+
