@@ -58,6 +58,16 @@ test('all landing and dashboard links resolve in the production build', { timeou
     assert.match(dashboard, /Citation retrieval is not implemented/);
     assert.match(dashboard, /Database-backed draft configurations/);
     assert.match(dashboard, /Saved briefing drafts/);
+    assert.match(dashboard, /aria-label="Create a briefing draft" aria-busy="false"/);
+    assert.match(dashboard, /aria-describedby="briefing-draft-help"/);
+    assert.match(dashboard, /Generation, scheduling and delivery are not implemented/);
+    for (const id of ['briefing-title', 'briefing-topic', 'briefing-time']) {
+      assert.ok(dashboard.includes(`for="${id}"`));
+      const input = dashboard.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0];
+      assert.ok(input); assert.ok(input.includes('required=""'));
+      if (id !== 'briefing-time') assert.ok(input.includes('maxLength="200"'));
+      else assert.ok(input.includes('type="time"'));
+    }
     assert.doesNotMatch(home + dashboard, /IN MEMORY|In-memory API records|Inspect in-memory/);
     assert.doesNotMatch(dashboard, /class="chip">READY/);
     assert.match(dashboard, /aria-label="Save a source" aria-busy="false"/);
@@ -150,4 +160,5 @@ test('all landing and dashboard links resolve in the production build', { timeou
     await app.close();
   }
 });
+
 

@@ -112,3 +112,20 @@ it and ask for a refresh; there is no automatic retry or optimistic deletion.
 Request tests use injected responses, not a live database. Render/callback tests
 cover confirmation and cancellation, not real browser focus. The source-removal
 part of issue #3 is implemented; real syncing and ingest status remain unimplemented.
+
+## Briefing draft creation — browser checks pending
+
+- Wait for the workspace to load; confirm the draft form is disabled beforehand.
+- Submit a title, topic and HH:mm requested time. Confirm the draft appears once,
+  the title/topic fields clear only after success, and the message does not claim
+  generation, scheduling or delivery.
+- While saving, verify refresh/source-write controls are disabled. Double-submit
+  and confirm only one POST is sent.
+- Simulate a failed/uncertain POST. Confirm inputs remain and refresh is recommended
+  before retrying. Do not automatically resubmit an uncertain write.
+- Refresh and, on a disposable local database, restart Java. Check that the saved
+  draft keeps the same identifier and creation time.
+- Check labels, keyboard submission, error/success announcements and all fields
+  at the viewport sizes above. Automated request/render tests do not replace this
+  browser interaction and focus verification.
+

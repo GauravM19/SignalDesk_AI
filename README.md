@@ -12,7 +12,7 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 | Web interface | Landing page, dashboard, source creation/removal with confirmation, refresh, research form and recovery pages | Counts reflect loaded API records; evidence coverage is explicitly unmeasured. Final browser/mobile acceptance checks remain pending |
 | Source API | Create, list, look up and delete RSS source records with HTTP integration tests | URLs are stored as metadata; content is not fetched or indexed |
 | Storage | Source records and briefing drafts persist through JPA in PostgreSQL | The current development schema uses Hibernate update; versioned migrations and backups remain production work |
-| Briefings | List and create saved draft configurations with stable UUIDs, creation timestamps and bounded fields | No generated content, background scheduler or email delivery yet; `generatedAt` is null |
+| Briefings | Create drafts from the dashboard and persist/list configurations with stable UUIDs, creation timestamps and bounded fields | No generated content, background scheduler or email delivery yet; `generatedAt` is null |
 | AI chat | Demo responses or OpenAI/Gemini generation through LangChain from supplied context | No retrieval, citation generation or faithfulness verification yet; provider availability/billing must be checked separately |
 | Summarisation | Validated title input and an explicitly labelled deterministic demo (`mode: demo`, `contentSummarised: false`) | Does not fetch, summarise or index source content, even when an API key is configured; citations remain empty |
 | Quality checks | TypeScript builds, HTTP regression tests and Java tests in CI | Provider tests use mocks, not paid OpenAI calls |
@@ -201,6 +201,13 @@ AI generation, evidence-missing abstention, input validation and HTTP regression
 Author: Gaurav Mahale
 
 ## Briefing persistence contract
+
+Use **Dashboard → Saved briefing drafts** to enter a title, topic and requested
+time. Saving creates a draft only, shows confirmation after the API returns a
+valid persisted record, and updates the list. Errors retain your input; refresh
+before retrying an uncertain POST to avoid duplicates. Refresh, source writes and
+draft creation share a write guard so an older workspace snapshot cannot overwrite
+a just-created draft. The form stays disabled until the initial workspace loads.
 
 `POST /api/briefings` accepts `title` and `topic` (nonblank, at most 200 characters)
 and `time` (`HH:mm`). It trims the title/topic and returns **201 Created** with a
