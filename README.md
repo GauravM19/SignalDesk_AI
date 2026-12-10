@@ -144,6 +144,13 @@ Invoke-RestMethod -Uri "http://localhost:4000/ai/chat" -Method Post -ContentType
 
 ## Run checks
 
+The frontend uses Next.js 16.5.1 and React 19.3.1, replacing the unsupported
+Next.js 14.2.32 dependency flagged during installation. Node.js 20.9 or newer is
+required; CI uses Node.js 22. The obsolete `next lint` script was removed because
+that command no longer exists in Next.js 16. This dependency update is not a claim
+that the entire prototype is production-secure. See the
+[framework upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16).
+
 For browser, keyboard and mobile acceptance checks, use the
 [browser UI QA checklist](docs/browser-ui-qa.md). Its pending results are separate
 from automated test results. Track implementation progress in the
