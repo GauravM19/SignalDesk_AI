@@ -3,10 +3,13 @@ export async function saveSource(name, url, baseUrl, fetcher = fetch) {
   const cleanName = name.trim();
   const cleanUrl = url.trim();
   if (!cleanName || cleanName.length > 255) throw new Error('Enter a source name between 1 and 255 characters.');
+  if (!/^https?:\/\//i.test(cleanUrl) || /[\s\\]/.test(cleanUrl)) {
+    throw new Error('Enter a valid HTTP or HTTPS feed URL.');
+  }
   let parsed;
   try { parsed = new URL(cleanUrl); } catch { throw new Error('Enter a valid HTTP or HTTPS feed URL.'); }
-  if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || cleanUrl.length > 1000) {
-    throw new Error('Use an HTTP or HTTPS URL without login details, up to 1000 characters.');
+  if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || cleanUrl.includes('#') || parsed.port === '0' || cleanUrl.length > 1000) {
+    throw new Error('Use an HTTP or HTTPS URL without login details or fragments, up to 1000 characters.');
   }
   let response;
   try {
@@ -28,3 +31,4 @@ export async function saveSource(name, url, baseUrl, fetcher = fetch) {
   }
   return source;
 }
+

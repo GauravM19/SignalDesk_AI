@@ -24,6 +24,12 @@ test('source save sends trimmed metadata once with a deadline and accepts the AP
   assert.equal(calls, 1);
 });
 
+test('source save rejects fragments and invalid port ranges before requesting', async () => {
+  for (const url of ['https://example.org/feed#fragment', 'https://example.org/feed#', 'https://example.org:0/feed', 'https://example.org:99999/feed', 'https:example.org', 'https://example.org/a b', 'https://example.org/a\\b']) {
+    await assert.rejects(saveSource('Feed', url, 'http://api', () => assert.fail('Must not fetch')));
+  }
+});
+
 test('source save rejects API errors without surfacing private server details', async () => {
   for (const status of [400, 500]) {
     await assert.rejects(saveSource('News', source.url, 'http://api', async () => Response.json({ secret: 'server detail' }, { status })), error => {
@@ -46,3 +52,4 @@ test('source save rejects unreadable and incomplete successful responses', async
     await assert.rejects(saveSource('News', source.url, 'http://api', async () => Response.json(data)), /incomplete/);
   }
 });
+

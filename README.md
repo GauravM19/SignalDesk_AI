@@ -10,7 +10,7 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 | Area | Implemented | Important limitation |
 | --- | --- | --- |
 | Web interface | Landing page, dashboard, source creation/removal with confirmation, refresh, research form and recovery pages | Counts reflect loaded API records; evidence coverage is explicitly unmeasured. Final browser/mobile acceptance checks remain pending |
-| Source API | Create, list, look up and delete source records | URLs are stored as metadata; content is not fetched or indexed |
+| Source API | Create, list, look up and delete RSS source records with HTTP integration tests | URLs are stored as metadata; content is not fetched or indexed |
 | Storage | Source records and briefing drafts persist through JPA in PostgreSQL | The current development schema uses Hibernate update; versioned migrations and backups remain production work |
 | Briefings | List and create saved draft configurations with stable UUIDs, creation timestamps and bounded fields | No generated content, background scheduler or email delivery yet; `generatedAt` is null |
 | AI chat | Demo responses or OpenAI/Gemini generation through LangChain from supplied context | No retrieval, citation generation or faithfulness verification yet; provider availability/billing must be checked separately |
@@ -173,6 +173,14 @@ They need no real API key and make no paid provider calls.
 The current services are intended for local development. Do not expose them publicly
 without authentication and appropriate network controls.
 
+Source creation validates nonblank names up to 255 characters, the implemented `RSS`
+type, and HTTP(S) URLs up to 1,000 characters without credentials or fragments.
+It rejects malformed IDs, unsupported schemes/types and invalid ports as client
+errors rather than relying on a database failure. Registration does not fetch the
+URL, prove feed validity or implement SSRF-safe ingestion. Source API lifecycle
+tests use a temporary H2 database in PostgreSQL mode; production PostgreSQL
+verification remains separate.
+
 ## Portfolio description
 
 Built a full-stack research workspace prototype using Next.js, Java Spring Boot,
@@ -196,5 +204,6 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
