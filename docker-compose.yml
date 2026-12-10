@@ -19,6 +19,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-signaldesk}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-signaldesk}
       AI_SERVICE_URL: http://node-ai:4000
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
     ports: ["8080:8080"]
     depends_on:
       postgres:
@@ -29,6 +30,7 @@ services:
     build: ./node-ai
     environment:
       PORT: 4000
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
       AI_PROVIDER: ${AI_PROVIDER:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
@@ -44,4 +46,5 @@ services:
     depends_on: [java-api, node-ai]
 volumes:
   signaldesk_pg:
+
 

@@ -15,4 +15,6 @@ management:
       exposure:
         include: health,info
 app:
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000}
   ai-service-url: ${AI_SERVICE_URL:http://localhost:4000}
+

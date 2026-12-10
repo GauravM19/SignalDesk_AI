@@ -4,12 +4,15 @@ import { z } from 'zod';
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import { installShutdown } from './shutdown.js';
 import { readProviderConfig, createResearchModel } from './provider.js';
+import { readAllowedOrigins, originGuard } from './origins.js';
 
 // Invalid explicit configuration fails at startup; never silently switch providers.
 const provider = readProviderConfig(process.env);
+const allowedOrigins = readAllowedOrigins(process.env);
 
 export const app = express();
-app.use(cors());
+app.use(originGuard(allowedOrigins));
+app.use(cors({ origin: allowedOrigins, methods: ['GET', 'HEAD', 'POST'], allowedHeaders: ['Content-Type'] }));
 app.use(express.json({ limit: '256kb' }));
 const port = Number(process.env.PORT || 4000);
 
@@ -135,5 +138,6 @@ if (process.env.NODE_ENV !== 'test') {
   const server = app.listen(port, () => console.log(`SignalDesk AI listening on ${port}`));
   installShutdown(server);
 }
+
 
 

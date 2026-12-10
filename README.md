@@ -78,6 +78,10 @@ unless you deliberately want to delete the database volume.
 - Compose forwards the provider selector, model IDs and server-side keys to Node.
   `OPENAI_MODEL` defaults to `gpt-4o-mini`; `GEMINI_MODEL` has no guessed default.
   Free-tier eligibility, model availability and quota are provider/account-specific.
+- `ALLOWED_ORIGINS` configures exact frontend origins for both backends (default:
+  `http://localhost:3000`). See [origin restrictions](docs/origins.md). Unlisted
+  browser origins are rejected, but CORS does not authenticate users or prevent
+  Origin-less server requests; public access still requires real access controls.
 
 ## Run services separately
 
