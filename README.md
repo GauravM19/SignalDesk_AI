@@ -82,6 +82,9 @@ unless you deliberately want to delete the database volume.
   `http://localhost:3000`). See [origin restrictions](docs/origins.md). Unlisted
   browser origins are rejected, but CORS does not authenticate users or prevent
   Origin-less server requests; public access still requires real access controls.
+- `AI_REQUESTS_PER_MINUTE` limits AI POST requests per remote IP in each Node
+  process (default 30; valid range 1–1000). See [AI request limits](docs/ai-request-limits.md)
+  for proxy, restart and multi-replica limitations. This is not a provider spend cap.
 
 ## Run services separately
 
@@ -175,11 +178,11 @@ They need no real API key and make no paid provider calls.
 
 ## Production roadmap
 
-1. Implement authorised ingestion, chunking, embeddings and retrieval.
-2. Add citation attribution and claim-level faithfulness evaluation.
-3. Implement briefing generation, scheduling and delivery on top of persisted draft configurations.
-4. Add authentication, authorisation, restricted CORS and rate limiting.
-5. Add database migrations, backups, monitoring and deployment secrets management.
+1. Add user authentication, workspace authorisation and private backend networking before public deployment. Origin restrictions and a per-process AI limiter are implemented, not a replacement for identity or shared quotas.
+2. Implement authorised, SSRF-safe ingestion, chunking, embeddings and retrieval; registered source metadata is not indexed content.
+3. Add real citation attribution and claim-level faithfulness evaluation; do not invent citation cards for empty evidence.
+4. Implement briefing generation, scheduling and delivery on top of persisted draft configurations.
+5. Add database migrations, backups, monitoring and deployment secrets management. Fix frontend build-time API URLs for hosting and complete Docker/browser acceptance checks.
 
 The current services are intended for local development. Do not expose them publicly
 without authentication and appropriate network controls.

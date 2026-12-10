@@ -18,7 +18,7 @@ before(async () => {
   child = fork('-e', [script], {
     cwd: new URL('.', import.meta.url),
     execArgv: ['--import', 'tsx'],
-    env: { ...process.env, NODE_ENV: 'test', ALLOWED_ORIGINS: 'http://localhost:3000', AI_PROVIDER: 'demo', OPENAI_API_KEY: '', GEMINI_API_KEY: '' },
+    env: { ...process.env, NODE_ENV: 'test', AI_REQUESTS_PER_MINUTE: '1000', ALLOWED_ORIGINS: 'http://localhost:3000', AI_PROVIDER: 'demo', OPENAI_API_KEY: '', GEMINI_API_KEY: '' },
     stdio: ['ignore', 'inherit', 'inherit', 'ipc']
   });
   const [message] = await once(child, 'message', {

@@ -5,6 +5,7 @@ import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import { installShutdown } from './shutdown.js';
 import { readProviderConfig, createResearchModel } from './provider.js';
 import { readAllowedOrigins, originGuard } from './origins.js';
+import { createAiLimiter, readAiRequestLimit } from './rate-limit.js';
 
 // Invalid explicit configuration fails at startup; never silently switch providers.
 const provider = readProviderConfig(process.env);
@@ -13,6 +14,9 @@ const allowedOrigins = readAllowedOrigins(process.env);
 export const app = express();
 app.use(originGuard(allowedOrigins));
 app.use(cors({ origin: allowedOrigins, methods: ['GET', 'HEAD', 'POST'], allowedHeaders: ['Content-Type'] }));
+// Keep proxy trust disabled: untrusted forwarding headers must not select quota keys.
+app.set('trust proxy', false);
+app.use('/ai', createAiLimiter(readAiRequestLimit(process.env)));
 app.use(express.json({ limit: '256kb' }));
 const port = Number(process.env.PORT || 4000);
 
