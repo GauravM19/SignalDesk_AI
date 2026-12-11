@@ -37,12 +37,12 @@ snapshot and disables filtering while a removal confirmation is active.
 From the repository root:
 
 ```powershell
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up -d --build
 docker compose ps
 ```
 
-For Bash, use `cp .env.example .env` instead of `Copy-Item`.
+For Bash, use `if [ ! -e .env ]; then cp .env.example .env; fi` instead.
 Do not overwrite an existing `.env` containing your settings.
 
 Open:
@@ -69,6 +69,8 @@ unless you deliberately want to delete the database volume.
   or `AI_PROVIDER=gemini` with **both** `GEMINI_API_KEY` and `GEMINI_MODEL`.
   Then rebuild/recreate: `docker compose up -d --build node-ai`.
 - Follow the [LLM setup and verification guide](docs/llm-providers.md).
+  Gemini uses native GenerateContent through a text-only LangChain runnable;
+  OpenAI retains ChatOpenAI. Existing Gemini `.env` settings do not need a new key.
   Health mode reflects configuration only; a real contextual request verifies connectivity.
 - Never commit API keys or paste them into issues, screenshots or logs.
 - `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` configure the Compose database.
@@ -136,8 +138,9 @@ browser clipboard permission or support is unavailable.
 - Questions must contain 3–500 characters; context is limited to 12,000 characters.
 - Invalid JSON returns 400, oversized JSON returns 413, unsupported encoding returns 415,
   and provider failures return 502 with a safe error code.
-- Provider requests have a 15-second per-attempt timeout and at most one retry.
-  Total time may exceed 15 seconds when a retry occurs; completion output is capped at 1,024 tokens.
+- Provider requests have a 15-second per-attempt timeout and a 1,024-token output cap.
+  OpenAI permits at most one retry, so its total time may exceed 15 seconds.
+  Native Gemini makes one attempt and rejects blocked, truncated or empty final text.
 
 PowerShell example:
 
@@ -177,6 +180,9 @@ The Node HTTP tests use ephemeral localhost ports and mock provider responses.
 They need no real API key and make no paid provider calls.
 
 ## Production roadmap
+
+See the [prioritised development backlog](docs/development-backlog.md) for acceptance
+boundaries and remaining reliability, retrieval and deployment work.
 
 1. Add user authentication, workspace authorisation and private backend networking before public deployment. Origin restrictions and a per-process AI limiter are implemented, not a replacement for identity or shared quotas.
 2. Implement authorised, SSRF-safe ingestion, chunking, embeddings and retrieval; registered source metadata is not indexed content.
@@ -225,6 +231,7 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
 

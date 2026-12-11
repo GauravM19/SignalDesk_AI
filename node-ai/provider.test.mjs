@@ -36,18 +36,19 @@ test('provider selection preserves legacy OpenAI and defaults to non-billable de
   `);
 });
 
-test('explicit Gemini uses only Gemini credentials and an allowlisted endpoint', async () => {
+test('explicit Gemini uses native transport while OpenAI keeps its own SDK and credentials', async () => {
   await isolated(`
     const assert=require('node:assert/strict');
     const {readProviderConfig,createResearchModel}=require('./src/provider.ts');
     try {
       const config=readProviderConfig({AI_PROVIDER:' GEMINI ',GEMINI_API_KEY:' test-gemini ',GEMINI_MODEL:'test-model',OPENAI_API_KEY:'never-use',OPENAI_BASE_URL:'https://untrusted.invalid'});
       assert.equal(config.apiKey,'test-gemini');
-      assert.equal(config.baseURL,'https://generativelanguage.googleapis.com/v1beta/openai/');
+      assert.equal(config.baseURL,'https://generativelanguage.googleapis.com/v1beta');
       const model=createResearchModel(config);
-      assert.equal(model.apiKey,'test-gemini');
-      assert.equal(model.model,'test-model'); assert.equal(model.maxTokens,1024);
-      assert.equal(model.clientConfig.baseURL,config.baseURL);
+      assert.equal(typeof model.invoke,'function');
+      const openai=createResearchModel(readProviderConfig({AI_PROVIDER:'openai',OPENAI_API_KEY:'test-openai'}));
+      assert.equal(openai.apiKey,'test-openai'); assert.equal(openai.model,'gpt-4o-mini');
+      assert.equal(openai.maxTokens,1024); assert.equal(openai.clientConfig.baseURL,'https://api.openai.com/v1');
       process.send({ok:true});
     } catch(e) {process.send({ok:false,error:e.message});}
   `);
@@ -62,7 +63,9 @@ test('bad explicit provider configuration fails closed without revealing credent
         {AI_PROVIDER:'openai'},
         {AI_PROVIDER:'gemini',OPENAI_API_KEY:'wrong-provider-key',GEMINI_MODEL:'test'},
         {AI_PROVIDER:'gemini',GEMINI_API_KEY:'secret-value'},
-        {AI_PROVIDER:'gemini',GEMINI_API_KEY:'secret-value',GEMINI_MODEL:'bad model'}
+        {AI_PROVIDER:'gemini',GEMINI_API_KEY:'secret-value',GEMINI_MODEL:'bad model'},
+        {AI_PROVIDER:'gemini',GEMINI_API_KEY:'secret-value',GEMINI_MODEL:'models/test'},
+        {AI_PROVIDER:'gemini',GEMINI_API_KEY:'secret-value',GEMINI_MODEL:'https://untrusted.invalid'}
       ]) {
         assert.throws(()=>readProviderConfig(env),e=>!e.message.includes('secret-value')&&!e.message.includes('wrong-provider-key'));
       }
@@ -73,13 +76,14 @@ test('bad explicit provider configuration fails closed without revealing credent
 
 test('Gemini HTTP flow labels answers truthfully and never calls a model without context', async () => {
   await isolated(`
-    const assert=require('node:assert/strict'); const {ChatOpenAI}=require('@langchain/openai');
+    const assert=require('node:assert/strict'); const localFetch=globalThis.fetch;
     let calls=0;
-    ChatOpenAI.prototype.invoke=async function(messages){
-      calls++; assert.equal(this.apiKey,'fake-gemini-key');
-      assert.equal(this.clientConfig.baseURL,'https://generativelanguage.googleapis.com/v1beta/openai/');
-      assert.ok(messages[1].content.includes('Supplied passage'));
-      return {content:'Answer from a mocked model.'};
+    globalThis.fetch=async (url,options)=>{
+      if(String(url).startsWith('http://127.0.0.1:'))return localFetch(url,options);
+      calls++; assert.equal(String(url),'https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent');
+      assert.equal(options.headers['x-goog-api-key'],'fake-gemini-key');
+      assert.ok(JSON.parse(options.body).contents[0].parts[0].text.includes('Supplied passage'));
+      return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'Answer from a mocked model.'}]}}]});
     };
     const {app}=require('./src/server.ts');
     const server=app.listen(0,'127.0.0.1',async()=>{
@@ -103,8 +107,11 @@ test('Gemini HTTP flow labels answers truthfully and never calls a model without
 
 test('Gemini provider errors keep upstream secrets out of HTTP responses', async () => {
   await isolated(`
-    const assert=require('node:assert/strict'); const {ChatOpenAI}=require('@langchain/openai');
-    ChatOpenAI.prototype.invoke=async()=>{throw new Error('private-gemini-key and confidential-context');};
+    const assert=require('node:assert/strict'); const localFetch=globalThis.fetch;
+    globalThis.fetch=async(url,options)=>{
+      if(String(url).startsWith('http://127.0.0.1:'))return localFetch(url,options);
+      return Response.json({error:{message:'private-gemini-key and confidential-context'}},{status:400});
+    };
     const {app}=require('./src/server.ts');
     const server=app.listen(0,'127.0.0.1',async()=>{
       try {
@@ -120,3 +127,4 @@ test('Gemini provider errors keep upstream secrets out of HTTP responses', async
     });
   `, {AI_PROVIDER:'gemini',GEMINI_API_KEY:'fake-gemini-key',GEMINI_MODEL:'test-model'});
 });
+

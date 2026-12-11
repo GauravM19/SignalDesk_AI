@@ -1,7 +1,8 @@
 # LLM providers: explicit, server-side selection
 
-SignalDesk can use **demo**, **OpenAI**, or **Gemini's OpenAI-compatible endpoint**.
-It uses the existing LangChain ChatOpenAI adapter; no extra provider SDK is needed.
+SignalDesk can use **demo**, **OpenAI**, or **Gemini's native GenerateContent API**.
+OpenAI uses LangChain ChatOpenAI. Gemini uses a text-only LangChain RunnableLambda
+calling Google's native API with Node's built-in fetch; no extra SDK is needed.
 This is context-based generation, not automatic source retrieval or verified RAG.
 
 ## Configure locally with Docker
@@ -25,7 +26,8 @@ GEMINI_MODEL=a_compatible_model_ID_available_in_your_account
 ```
 
 Create a key in [Google AI Studio](https://aistudio.google.com/api-keys).
-Choose a text model supported by Google's [OpenAI-compatible API](https://ai.google.dev/gemini-api/docs/openai).
+Choose a text model supported by Google's [GenerateContent API](https://ai.google.dev/api/generate-content).
+Use the bare model ID, not a `models/` path or URL.
 `GEMINI_MODEL` is intentionally required: SignalDesk does not guess which model
 is available on your account or promise free usage. Check the model's
 [pricing](https://ai.google.dev/gemini-api/docs/pricing) and your project's quota
@@ -97,9 +99,10 @@ error deliberately does not diagnose which provider-specific problem occurred.
 - Only the two fixed official provider endpoints can be selected. Arbitrary
   base-URL overrides are not exposed as environment configuration.
 - Per request: up to 500 question characters and 12,000 context characters,
-  1,024 completion tokens, a 15-second per-attempt timeout and at most one retry.
+  1,024 output tokens and a 15-second timeout. OpenAI allows at most one retry;
+  Gemini makes one attempt without automatic retries (including 429/5xx failures).
   This is not an account-wide spend cap or a complete abuse control.
-- The frontend's existing 20-second deadline may expire before the retried server
+- The frontend's existing 20-second deadline may expire before a retried OpenAI
   request finishes. It does not imply that provider usage has been cancelled.
 - Credentials are resolved once at startup; restart after changing them.
 - For hosting, put secrets in the host's secret settings, never `NEXT_PUBLIC_*`.
@@ -108,6 +111,36 @@ error deliberately does not diagnose which provider-specific problem occurred.
 
 ## Verification
 
-Automated checks use fake keys and mocked model responses. They verify provider
-selection, SDK configuration, evidence-missing abstention and honest response
-labels. **No live Gemini or OpenAI request has been executed by these tests.**
+Automated checks use fake keys and mocked transports/model responses. They verify
+provider selection, SDK configuration, native Gemini URL/header/body formatting,
+system/user message separation, evidence-missing abstention and honest response
+labels. Gemini tests also cover redacted failures, cancellation, blocked/truncated
+answers, malformed/empty responses and filtering of thought-only text.
+**No live Gemini or OpenAI request has been executed by these tests.**
+
+## Updating an existing Gemini setup
+
+The previous Gemini implementation used Google's OpenAI-compatible route. A local
+setup was observed to succeed through native GenerateContent while the LangChain
+compatibility request failed with HTTP 400. This change removes that compatibility
+dependency; it does not establish the exact reason for that upstream 400 or
+guarantee availability for every key/model/account.
+
+Keep your existing private `.env` and its Gemini settings. From the repository
+root, with Docker Desktop running:
+
+```powershell
+git pull --rebase origin main
+docker compose up -d --build node-ai
+curl.exe http://localhost:4000/health
+```
+
+If Git reports local conflicts, resolve them before continuing; do not overwrite
+your local settings. `/health` still confirms configured mode only. Use the sample
+question **with context** above to confirm a live answer. Native Gemini now sends
+the key only in `x-goog-api-key`, never in a URL or OpenAI Bearer header, and rejects
+redirects. Non-2xx responses, network failures, blocked output, truncated output
+and missing final text remain safe generic 502 responses at the app boundary.
+There is no automatic fallback to a different provider or model, and the service
+never logs upstream response bodies. Keep `.env` untracked and never share keys.
+

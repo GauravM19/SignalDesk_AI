@@ -20,8 +20,9 @@ message for 429, rather than rendering it as an AI answer.
 The implementation uses `express-rate-limit` with its in-process memory store and
 IPv6 subnet grouping. Server restart resets counts; replicas do not share counts.
 This is not durable abuse prevention, authentication or an account-wide token/
-spend limit. Provider retries can make more than one upstream request per accepted
-chat request. Keep provider-side budget controls and private service access.
+spend limit. OpenAI retries can make more than one upstream request per accepted
+chat request; native Gemini currently makes one attempt without automatic retries.
+Keep provider-side budget controls and private service access.
 
 Express proxy trust is deliberately **false**. Client-supplied forwarding headers
 must not choose quota identities. Behind a reverse proxy, clients may share the
@@ -33,3 +34,4 @@ Regression tests use fake keys and mocked provider calls. They verify bounded
 configuration, shared-route exhaustion, 429/Retry-After, non-invocation of the model
 after exhaustion, available health/preflight routes and explicit key reset. No
 paid provider requests or live traffic load tests are performed.
+

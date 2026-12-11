@@ -1,0 +1,33 @@
+# Meaningful development backlog
+
+Updated 11 December 2026. This is planned work, not a claim of implemented features.
+Prioritise complete, tested behaviours over commit-count targets.
+
+1. **Provider diagnostics:** add bounded, secret-free error categories (auth, quota,
+   model, timeout) and actionable UI messages. Never expose upstream bodies, keys
+   or supplied context. The current public 502 intentionally remains generic.
+2. **Identity and authorisation:** introduce authenticated workspace ownership and
+   cross-workspace denial tests before exposing write APIs or LLM access publicly.
+   Keep backend services private; CORS and per-process IP throttling are not identity.
+3. **Source ingestion:** implement authorised, SSRF-safe RSS fetching with strict
+   redirect/address rules, time/size bounds and honest per-source sync states.
+   Source registration currently stores metadata only; never label it indexed.
+4. **Retrieval and citations:** persist content/chunks, implement retrieval and
+   evidence-linked responses, then evaluate citation attribution/faithfulness.
+   Do not render invented citation cards just to close issue #2.
+5. **Database lifecycle:** add versioned PostgreSQL migrations, real PostgreSQL
+   integration checks and a documented backup/restore procedure. Existing restart
+   tests use H2, not a verified production PostgreSQL deployment.
+6. **Briefing workflow:** generate from actual retrieved evidence, persist the
+   generation result and provenance, then implement scheduling/delivery. Current
+   records are saved draft configurations, not scheduled or delivered briefings.
+7. **Deployment acceptance:** configurable frontend build-time API URLs, host
+   secrets, browser viewport/keyboard tests and deployment smoke checks. Do not
+   claim public hosting, visual QA or free usage without executing those checks.
+
+## Latest reliability work
+
+Gemini now uses native GenerateContent in a LangChain runnable rather than the
+OpenAI-compatible route. Mocked wire-level tests check request formatting and
+unusable responses; a live LLM request using the user's private key is deliberately
+not part of repository tests. Finish live local acceptance without sharing `.env`.
