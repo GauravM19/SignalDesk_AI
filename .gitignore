@@ -1,6 +1,10 @@
-.env
+# Private environment files at any depth, including case variants.
+.[eE][nN][vV]
+.[eE][nN][vV].*
+!.env.example
 node_modules/
 target/
 .next/
 dist/
 *.log
+

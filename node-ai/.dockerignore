@@ -1,0 +1,17 @@
+# Inject secrets at runtime; never send dotenv files to the image builder.
+.git
+**/.git
+.[eE][nN][vV]
+.[eE][nN][vV].*
+**/.[eE][nN][vV]
+**/.[eE][nN][vV].*
+node_modules
+**/node_modules
+.next
+**/.next
+dist
+**/dist
+target
+**/target
+*.log
+**/*.log

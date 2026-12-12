@@ -73,6 +73,10 @@ unless you deliberately want to delete the database volume.
   OpenAI retains ChatOpenAI. Existing Gemini `.env` settings do not need a new key.
   Health mode reflects configuration only; a real contextual request verifies connectivity.
 - Never commit API keys or paste them into issues, screenshots or logs.
+  See [environment-file hygiene](docs/secrets.md) and run
+  `node scripts/check-secret-files.mjs` before committing. Git/Docker exclusions
+  protect private dotenv variants; CI flags tracked private files but cannot undo
+  a secret already exposed by a push. This is not a full credential scanner.
 - `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` configure the Compose database.
   The example credentials are local-development defaults, not production secrets.
 - Compose supplies `SPRING_DATASOURCE_*` to Java. The example's `DATABASE_URL`

@@ -40,3 +40,7 @@ Real model calls now have a bounded per-process concurrency gate. Busy requests 
 not invoke the provider, and slots recover after completion/failure. This is not a
 daily allowance or a promise of free hosting/AI usage.
 
+Private dotenv variants are ignored by Git and each Docker build context. A
+tracked-filename check and regression fixtures run before app CI jobs. This is not
+general secret scanning and cannot prevent the first exposure from a forced push.
+

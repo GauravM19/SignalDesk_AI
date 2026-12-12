@@ -1,7 +1,16 @@
 name: SignalDesk CI
 on: [push, pull_request]
 jobs:
+  secret-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: node --test scripts/secret-files.test.mjs
+      - run: node scripts/check-secret-files.mjs
   node-ai:
+    needs: secret-hygiene
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: node-ai } }
     steps:
@@ -12,6 +21,7 @@ jobs:
       - run: npm run build
       - run: npm test
   frontend:
+    needs: secret-hygiene
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend } }
     steps:
@@ -22,6 +32,7 @@ jobs:
       - run: npm run build
       - run: npm run test:links
   java-api:
+    needs: secret-hygiene
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: java-service } }
     steps:
@@ -29,3 +40,4 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: mvn -B test
+
