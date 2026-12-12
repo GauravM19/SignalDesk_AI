@@ -35,3 +35,27 @@ configuration, shared-route exhaustion, 429/Retry-After, non-invocation of the m
 after exhaustion, available health/preflight routes and explicit key reset. No
 paid provider requests or live traffic load tests are performed.
 
+## Simultaneous provider calls
+
+`AI_MAX_CONCURRENT` defaults to **2** and accepts integers 1–10. It limits active
+real model calls in each Node process, across remote IPs. Invalid configuration
+fails at startup. Compose forwards the value; changing it requires recreating Node.
+
+When all slots are occupied, a contextual research request returns **503** with
+`code: AI_BUSY` and `Retry-After: 3`, before invoking the provider. It is not queued
+or automatically retried. Health, invalid-input responses, demo summarisation and
+missing-evidence abstention do not occupy provider slots. IP request throttling
+still applies independently to AI POSTs, including rejected busy requests.
+
+Slots are released in `finally` after success or failure, including an OpenAI
+retry sequence. Closing a browser request does not release a still-active upstream
+call early; that call may still consume allowance until it completes or times out.
+The gate does not cancel work on disconnect or guarantee zero usage after a timeout.
+
+This is a per-process concurrency guard, **not** a shared daily quota, token budget,
+account spend cap or authentication. Replicas multiply the available slots. Keep
+provider-side free-tier limits and add authenticated shared usage budgets before
+public deployment. Tests use deferred fake model calls to verify overload rejection,
+slot recovery and disconnect behaviour; no live load test or paid request is made.
+
+

@@ -87,6 +87,10 @@ unless you deliberately want to delete the database volume.
 - `AI_REQUESTS_PER_MINUTE` limits AI POST requests per remote IP in each Node
   process (default 30; valid range 1–1000). See [AI request limits](docs/ai-request-limits.md)
   for proxy, restart and multi-replica limitations. This is not a provider spend cap.
+- `AI_MAX_CONCURRENT` bounds real model calls per Node process (default 2; range
+  1–10). Excess requests return 503 `AI_BUSY` with safe wait-and-retry guidance;
+  no provider call or automatic retry is made for a busy rejection. This does not
+  replace daily quotas, token budgets or authentication.
 
 ## Run services separately
 

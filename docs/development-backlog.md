@@ -4,7 +4,7 @@ Updated 12 December 2026. This is planned work, not a claim of implemented featu
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and provider-reported
-   token usage once identity exists. Current IP throttling is not a shared quota
+   token usage once identity exists. Current IP throttling and per-process concurrency are not a shared quota
    or provider spend cap. Do not enable billing or paid fallback automatically.
 2. **Identity and authorisation:** introduce authenticated workspace ownership and
    cross-workspace denial tests before exposing write APIs or LLM access publicly.
@@ -35,4 +35,8 @@ not part of repository tests. Finish live local acceptance without sharing `.env
 Provider failures now have controlled access/request/quota/timeout/output categories
 and local frontend guidance. Unknown failures stay generic. Tests exercise fake
 Gemini HTTP responses and OpenAI SDK error metadata without exposing upstream text.
+
+Real model calls now have a bounded per-process concurrency gate. Busy requests do
+not invoke the provider, and slots recover after completion/failure. This is not a
+daily allowance or a promise of free hosting/AI usage.
 

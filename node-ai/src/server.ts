@@ -7,10 +7,12 @@ import { readProviderConfig, createResearchModel } from './provider.js';
 import { readAllowedOrigins, originGuard } from './origins.js';
 import { createAiLimiter, readAiRequestLimit } from './rate-limit.js';
 import { publicProviderFailure } from './provider-error.js';
+import { createProviderGate, readAiConcurrency } from './provider-gate.js';
 
 // Invalid explicit configuration fails at startup; never silently switch providers.
 const provider = readProviderConfig(process.env);
 const allowedOrigins = readAllowedOrigins(process.env);
+const providerGate = createProviderGate(readAiConcurrency(process.env));
 
 export const app = express();
 app.use(originGuard(allowedOrigins));
@@ -58,6 +60,13 @@ app.post('/ai/chat', async (req, res) => {
     });
   }
 
+  // Only actual model work occupies slots; demo, validation and missing evidence do not.
+  const release = providerGate.tryAcquire();
+  if (!release) {
+    return res.set('Retry-After', '3').status(503).json({
+      error: 'The AI service is busy. Please wait before trying again.', code: 'AI_BUSY'
+    });
+  }
   try {
     const model = createResearchModel(provider);
     const response = await model.invoke([
@@ -81,6 +90,9 @@ app.post('/ai/chat', async (req, res) => {
   } catch (error) {
     const failure = publicProviderFailure(error);
     return res.status(failure.status).json(failure.body);
+  } finally {
+    // Do not release on browser disconnect: upstream work may still consume quota.
+    release();
   }
 });
 

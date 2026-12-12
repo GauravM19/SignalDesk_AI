@@ -1,5 +1,6 @@
 // Render only local, reviewed guidance; never display an upstream error string.
 const providerGuidance = {
+  AI_BUSY: [503, 'The AI service is handling other requests. Wait a few seconds before trying again.'],
   AI_PROVIDER_ACCESS_DENIED: [502, 'The AI provider denied access. Ask the app administrator to check its credentials and permissions.'],
   AI_PROVIDER_REQUEST_REJECTED: [502, 'The AI provider rejected the request. Ask the app administrator to check its model settings.'],
   AI_PROVIDER_QUOTA_EXHAUSTED: [503, 'The AI provider allowance has been reached or is unavailable. Wait for quota to reset; no paid upgrade is required to keep using other workspace features.'],

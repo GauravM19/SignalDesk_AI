@@ -31,6 +31,7 @@ services:
     environment:
       PORT: 4000
       AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-30}
+      AI_MAX_CONCURRENT: ${AI_MAX_CONCURRENT:-2}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
       AI_PROVIDER: ${AI_PROVIDER:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -47,5 +48,6 @@ services:
     depends_on: [java-api, node-ai]
 volumes:
   signaldesk_pg:
+
 
 

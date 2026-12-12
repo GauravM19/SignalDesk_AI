@@ -90,6 +90,7 @@ test('research distinguishes timeouts from network failures using safe messages'
 
 test('research maps recognised provider failure codes to local actionable guidance', async () => {
   for(const [code,status,expected] of [
+    ['AI_BUSY',503,/handling other requests/],
     ['AI_PROVIDER_ACCESS_DENIED',502,/credentials and permissions/],
     ['AI_PROVIDER_REQUEST_REJECTED',502,/model settings/],
     ['AI_PROVIDER_QUOTA_EXHAUSTED',503,/Wait for quota to reset/],
