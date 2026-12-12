@@ -88,3 +88,25 @@ test('research distinguishes timeouts from network failures using safe messages'
   }
 });
 
+test('research maps recognised provider failure codes to local actionable guidance', async () => {
+  for(const [code,status,expected] of [
+    ['AI_PROVIDER_ACCESS_DENIED',502,/credentials and permissions/],
+    ['AI_PROVIDER_REQUEST_REJECTED',502,/model settings/],
+    ['AI_PROVIDER_QUOTA_EXHAUSTED',503,/Wait for quota to reset/],
+    ['AI_PROVIDER_TIMEOUT',504,/provider timed out/],
+    ['AI_PROVIDER_OUTPUT_UNUSABLE',502,/shorter question/]
+  ]){
+    await assert.rejects(requestResearch('Question','http://ai',async()=>Response.json({code,error:'private upstream secret'},{status})),error=>{
+      assert.match(error.message,expected);assert.doesNotMatch(error.message,/private upstream secret/);return true;
+    });
+  }
+});
+
+test('research keeps unknown, inherited, mismatched and unreadable error codes generic', async () => {
+  for(const [code,status] of [['unknown',502],['__proto__',502],['constructor',502],['AI_PROVIDER_ACCESS_DENIED',500]]){
+    await assert.rejects(requestResearch('Question','http://ai',async()=>Response.json({code,error:'private upstream secret'},{status})),/could not complete/);
+  }
+  await assert.rejects(requestResearch('Question','http://ai',async()=>new Response('private upstream secret',{status:502})),/could not complete/);
+});
+
+

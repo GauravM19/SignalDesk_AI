@@ -1,6 +1,7 @@
 import { AIMessage, type BaseMessage } from '@langchain/core/messages';
 import { RunnableLambda } from '@langchain/core/runnables';
 import { z } from 'zod';
+import { ProviderFailure, failureKindForStatus } from './provider-error.js';
 
 const completion = z.object({
   promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
@@ -48,24 +49,25 @@ export function createGeminiResearchModel(config: { apiKey: string; model: strin
       );
     } catch {
       // Never reflect request headers, private passages or upstream exception text.
-      throw new Error('Gemini request failed or timed out.');
+      throw new ProviderFailure(signal.aborted ? 'timeout' : 'unavailable', 'Gemini request failed or timed out.');
     }
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error(`Gemini request failed (HTTP ${response.status}).`);
+      throw new ProviderFailure(failureKindForStatus(response.status), `Gemini request failed (HTTP ${response.status}).`);
     }
     let data: unknown;
     try { data = await response.json(); }
-    catch { throw new Error('Gemini returned an invalid response.'); }
+    catch { throw new ProviderFailure(signal.aborted ? 'timeout' : 'output', 'Gemini returned an invalid response.'); }
     const parsed = completion.safeParse(data);
     if (!parsed.success || parsed.data.promptFeedback?.blockReason) {
-      throw new Error('Gemini returned no complete usable answer.');
+      throw new ProviderFailure('output', 'Gemini returned no complete usable answer.');
     }
     const text = parsed.data.candidates[0].content.parts
       .filter(part => part.thought !== true)
       .flatMap(part => typeof part.text === 'string' ? [part.text] : [])
       .join('').trim();
-    if (!text) throw new Error('Gemini returned no complete usable answer.');
+    if (!text) throw new ProviderFailure('output', 'Gemini returned no complete usable answer.');
     return new AIMessage(text);
   });
 }
+

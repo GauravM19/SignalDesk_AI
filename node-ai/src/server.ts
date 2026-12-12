@@ -6,6 +6,7 @@ import { installShutdown } from './shutdown.js';
 import { readProviderConfig, createResearchModel } from './provider.js';
 import { readAllowedOrigins, originGuard } from './origins.js';
 import { createAiLimiter, readAiRequestLimit } from './rate-limit.js';
+import { publicProviderFailure } from './provider-error.js';
 
 // Invalid explicit configuration fails at startup; never silently switch providers.
 const provider = readProviderConfig(process.env);
@@ -77,11 +78,9 @@ app.post('/ai/chat', async (req, res) => {
       answer, citations: [], grounded: false, groundingStatus: 'unverified',
       contextProvided: true, mode: provider.provider
     });
-  } catch {
-    return res.status(502).json({
-      error: 'AI provider unavailable',
-      code: 'AI_PROVIDER_UNAVAILABLE'
-    });
+  } catch (error) {
+    const failure = publicProviderFailure(error);
+    return res.status(failure.status).json(failure.body);
   }
 });
 
@@ -142,6 +141,7 @@ if (process.env.NODE_ENV !== 'test') {
   const server = app.listen(port, () => console.log(`SignalDesk AI listening on ${port}`));
   installShutdown(server);
 }
+
 
 
 

@@ -137,7 +137,9 @@ browser clipboard permission or support is unavailable.
 - `citations` is currently empty; do not interpret it as a citation verification result.
 - Questions must contain 3–500 characters; context is limited to 12,000 characters.
 - Invalid JSON returns 400, oversized JSON returns 413, unsupported encoding returns 415,
-  and provider failures return 502 with a safe error code.
+  and provider failures return safe error categories: 502 for access/request/output
+  or unknown failures, 503 for provider quota, and 504 for provider timeouts.
+  The UI shows local guidance, never upstream exception text or private context.
 - Provider requests have a 15-second per-attempt timeout and a 1,024-token output cap.
   OpenAI permits at most one retry, so its total time may exceed 15 seconds.
   Native Gemini makes one attempt and rejects blocked, truncated or empty final text.
@@ -231,6 +233,7 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
 

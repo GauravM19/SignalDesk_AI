@@ -1,3 +1,12 @@
+// Render only local, reviewed guidance; never display an upstream error string.
+const providerGuidance = {
+  AI_PROVIDER_ACCESS_DENIED: [502, 'The AI provider denied access. Ask the app administrator to check its credentials and permissions.'],
+  AI_PROVIDER_REQUEST_REJECTED: [502, 'The AI provider rejected the request. Ask the app administrator to check its model settings.'],
+  AI_PROVIDER_QUOTA_EXHAUSTED: [503, 'The AI provider allowance has been reached or is unavailable. Wait for quota to reset; no paid upgrade is required to keep using other workspace features.'],
+  AI_PROVIDER_TIMEOUT: [504, 'The AI provider timed out. Please try again later.'],
+  AI_PROVIDER_OUTPUT_UNUSABLE: [502, 'The AI returned no usable complete answer. Try a shorter question or clearer source context.']
+};
+
 /** Shared request boundary: never turn transport failures into AI answers. */
 export async function requestResearch(question, baseUrl, fetcher = fetch, context = '') {
   const trimmed = question.trim();
@@ -23,6 +32,11 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
     throw new Error('Cannot reach the AI service. Check that it is running and try again.');
   }
   if (!response.ok) {
+    let failure;
+    try { failure = await response.json(); } catch { /* Non-JSON failures stay generic. */ }
+    const guidance = failure && typeof failure.code === 'string'
+      && Object.hasOwn(providerGuidance, failure.code) ? providerGuidance[failure.code] : undefined;
+    if (guidance && guidance[0] === response.status) throw new Error(guidance[1]);
     throw new Error(response.status === 429
       ? 'Too many requests. Please wait a moment and try again.'
       : 'The AI service could not complete this request. Please try again.');
@@ -39,3 +53,4 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
     : 'AI response — evidence has not been verified';
   return { answer: data.answer.trim(), label };
 }
+

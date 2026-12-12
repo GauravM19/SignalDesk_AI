@@ -1,11 +1,11 @@
 # Meaningful development backlog
 
-Updated 11 December 2026. This is planned work, not a claim of implemented features.
+Updated 12 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
-1. **Provider diagnostics:** add bounded, secret-free error categories (auth, quota,
-   model, timeout) and actionable UI messages. Never expose upstream bodies, keys
-   or supplied context. The current public 502 intentionally remains generic.
+1. **Usage controls:** add persistent user/workspace budgets and provider-reported
+   token usage once identity exists. Current IP throttling is not a shared quota
+   or provider spend cap. Do not enable billing or paid fallback automatically.
 2. **Identity and authorisation:** introduce authenticated workspace ownership and
    cross-workspace denial tests before exposing write APIs or LLM access publicly.
    Keep backend services private; CORS and per-process IP throttling are not identity.
@@ -31,3 +31,8 @@ Gemini now uses native GenerateContent in a LangChain runnable rather than the
 OpenAI-compatible route. Mocked wire-level tests check request formatting and
 unusable responses; a live LLM request using the user's private key is deliberately
 not part of repository tests. Finish live local acceptance without sharing `.env`.
+
+Provider failures now have controlled access/request/quota/timeout/output categories
+and local frontend guidance. Unknown failures stay generic. Tests exercise fake
+Gemini HTTP responses and OpenAI SDK error metadata without exposing upstream text.
+

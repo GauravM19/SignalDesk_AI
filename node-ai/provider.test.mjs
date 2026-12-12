@@ -120,11 +120,14 @@ test('Gemini provider errors keep upstream secrets out of HTTP responses', async
           body:JSON.stringify({question:'What changed?',context:'Sample evidence'})
         });
         assert.equal(response.status,502);
-        assert.deepEqual(await response.json(),{error:'AI provider unavailable',code:'AI_PROVIDER_UNAVAILABLE'});
+        const failure=await response.json(); assert.equal(failure.code,'AI_PROVIDER_REQUEST_REJECTED');
+        assert.ok(!JSON.stringify(failure).includes('private-gemini-key'));
+        assert.ok(!JSON.stringify(failure).includes('confidential-context'));
         process.send({ok:true});
       } catch(e){process.send({ok:false,error:e.message});}
       finally{server.close();}
     });
   `, {AI_PROVIDER:'gemini',GEMINI_API_KEY:'fake-gemini-key',GEMINI_MODEL:'test-model'});
 });
+
 

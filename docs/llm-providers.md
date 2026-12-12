@@ -89,10 +89,21 @@ A successful response has `mode: gemini` or `mode: openai`, `contextProvided: tr
 `groundingStatus: unverified`, `grounded: false` and empty `citations`.
 Do not mistake a model-generated answer for evaluated faithfulness.
 
-Without nonblank context the model is not called. Provider failures (including
-quota, authentication, model availability and timeouts) return a generic 502;
-no upstream credential or private source text is reflected. This means the public
-error deliberately does not diagnose which provider-specific problem occurred.
+Without nonblank context the model is not called. Provider failures expose only
+controlled error categories, never upstream bodies, credentials or source text:
+
+| HTTP | Code | Guidance |
+| --- | --- | --- |
+| 502 | `AI_PROVIDER_ACCESS_DENIED` | Check server-side key and account permissions; 403 is not proof that the key itself is invalid |
+| 502 | `AI_PROVIDER_REQUEST_REJECTED` | Review model/settings; the category does not establish the exact rejected parameter |
+| 503 | `AI_PROVIDER_QUOTA_EXHAUSTED` | Review free allowance/reset; no automatic paid fallback or billing change |
+| 504 | `AI_PROVIDER_TIMEOUT` | Retry later rather than submitting repeatedly |
+| 502 | `AI_PROVIDER_OUTPUT_UNUSABLE` | Try a shorter question or clearer context; safety restrictions are not disabled |
+| 502 | `AI_PROVIDER_UNAVAILABLE` | Unknown/network/upstream failure; no private exception details |
+
+The frontend maps recognised code/status pairs to its own reviewed text and keeps
+unknown or malformed error responses generic. These categories aid troubleshooting;
+they are not a provider connectivity check, billing guarantee or exact root-cause diagnosis.
 
 ## Limits and deployment boundary
 
@@ -140,7 +151,8 @@ your local settings. `/health` still confirms configured mode only. Use the samp
 question **with context** above to confirm a live answer. Native Gemini now sends
 the key only in `x-goog-api-key`, never in a URL or OpenAI Bearer header, and rejects
 redirects. Non-2xx responses, network failures, blocked output, truncated output
-and missing final text remain safe generic 502 responses at the app boundary.
+and missing final text use the safe categories above at the app boundary.
 There is no automatic fallback to a different provider or model, and the service
 never logs upstream response bodies. Keep `.env` untracked and never share keys.
+
 
