@@ -128,6 +128,11 @@ If PowerShell blocks `npm.ps1`, use `npm.cmd` instead of changing the system's e
 
 `POST /ai/chat` accepts:
 
+Send `Content-Type: application/json` and only the documented fields. The
+[AI HTTP boundary](docs/ai-http-boundary.md) rejects unsupported media types and
+unknown payload fields before generation. Node responses use no-store headers;
+this is not authentication or a guarantee about provider-side data retention.
+
 ```json
 {
   "question": "What is the support response target?",

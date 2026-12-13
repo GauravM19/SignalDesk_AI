@@ -8,6 +8,7 @@ import { readAllowedOrigins, originGuard } from './origins.js';
 import { createAiLimiter, readAiRequestLimit } from './rate-limit.js';
 import { publicProviderFailure } from './provider-error.js';
 import { createProviderGate, readAiConcurrency } from './provider-gate.js';
+import { privateAiResponse, requireAiJson } from './http-boundary.js';
 
 // Invalid explicit configuration fails at startup; never silently switch providers.
 const provider = readProviderConfig(process.env);
@@ -15,22 +16,26 @@ const allowedOrigins = readAllowedOrigins(process.env);
 const providerGate = createProviderGate(readAiConcurrency(process.env));
 
 export const app = express();
+app.disable('x-powered-by');
+app.disable('etag');
+app.use(privateAiResponse);
 app.use(originGuard(allowedOrigins));
 app.use(cors({ origin: allowedOrigins, methods: ['GET', 'HEAD', 'POST'], allowedHeaders: ['Content-Type'] }));
 // Keep proxy trust disabled: untrusted forwarding headers must not select quota keys.
 app.set('trust proxy', false);
 app.use('/ai', createAiLimiter(readAiRequestLimit(process.env)));
+app.use(requireAiJson);
 app.use(express.json({ limit: '256kb' }));
 const port = Number(process.env.PORT || 4000);
 
 export const ChatRequest = z.object({
   question: z.string().trim().min(3, 'Question must contain at least 3 characters.').max(500, 'Question is too long.'),
   context: z.string().trim().max(12000, 'Context is too large.').optional()
-});
+}).strict('Unexpected request fields are not supported.');
 
 export const SummariseRequest = z.object({
   title: z.string().trim().min(1, 'Title is required.').max(200, 'Title is too long.')
-});
+}).strict('Unexpected request fields are not supported.');
 
 const demoAnswer = (question: string) => `This is a demo response for “${question}”, not an evidence-grounded answer. No sources have been retrieved. Configure an LLM provider and supply source context to enable AI research.`;
 
@@ -153,6 +158,7 @@ if (process.env.NODE_ENV !== 'test') {
   const server = app.listen(port, () => console.log(`SignalDesk AI listening on ${port}`));
   installShutdown(server);
 }
+
 
 
 

@@ -49,4 +49,20 @@ Research requests can now be cancelled from either page. Shared lifecycle tests
 cover stale completions, duplicate submits and unmount cleanup. Live browser and
 provider cancellation acceptance remain separate; no zero-usage guarantee is made.
 
+The AI HTTP contract now requires JSON on known POST routes, rejects unexpected
+payload fields and uses no-store response headers. This does not implement the
+planned app-specific semantic scope policy or user/workspace authorisation.
+
+## Next acceptance gates
+
+- Define allowed/denied/unclear research intents and a held-out scope evaluation
+  set before claiming an application-specific assistant. A keyword blacklist is
+  not a semantic boundary, and any extra model classifier must fit the free usage
+  budget. Do not silently add a paid classifier or provider fallback.
+- Authorisation and real ingestion/retrieval need end-to-end isolation, SSRF and
+  evidence tests before release. Do not create placeholder functionality or split
+  unverified work into commits merely to meet a daily count target.
+- Visual redesign and new public pages await the user's design input. Existing
+  branding remains unchanged apart from the functional cancellation control.
+
 
