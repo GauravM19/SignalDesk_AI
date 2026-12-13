@@ -63,6 +63,9 @@ unless you deliberately want to delete the database volume.
 
 ## Configuration and secrets
 
+See [deployment preparation](docs/deployment.md) for build-time browser API origins
+and the tested standalone frontend artifact. This does not publish the app.
+
 - Set `AI_PROVIDER=demo` to guarantee no LLM calls. With no explicit provider,
   `OPENAI_API_KEY` retains the original auto-detection behaviour; no key means demo.
 - Select `AI_PROVIDER=openai` with `OPENAI_API_KEY` and optional `OPENAI_MODEL`,
@@ -198,7 +201,7 @@ boundaries and remaining reliability, retrieval and deployment work.
 2. Implement authorised, SSRF-safe ingestion, chunking, embeddings and retrieval; registered source metadata is not indexed content.
 3. Add real citation attribution and claim-level faithfulness evaluation; do not invent citation cards for empty evidence.
 4. Implement briefing generation, scheduling and delivery on top of persisted draft configurations.
-5. Add database migrations, backups, monitoring and deployment secrets management. Fix frontend build-time API URLs for hosting and complete Docker/browser acceptance checks.
+5. Add database migrations, backups, monitoring and deployment secrets management. Frontend build-time API origins and standalone startup are implemented; actual Docker image and browser/mobile acceptance checks remain pending.
 
 The current services are intended for local development. Do not expose them publicly
 without authentication and appropriate network controls.
@@ -241,6 +244,7 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
 

@@ -66,7 +66,7 @@ test('tracked-file CLI fails closed outside a Git checkout', () => {
 test('each actual Compose build context has secret and generated-file Docker exclusions', () => {
   const compose = readFileSync(join(root, 'docker-compose.yml'), 'utf8');
   for (const context of ['frontend', 'node-ai', 'java-service']) {
-    assert.ok(compose.includes('build: ./' + context));
+    assert.ok(compose.includes('build: ./' + context) || compose.includes('context: ./' + context));
     const patterns = readFileSync(join(root, context, '.dockerignore'), 'utf8')
       .split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
     for (const pattern of ['.[eE][nN][vV]', '.[eE][nN][vV].*', '**/.[eE][nN][vV]',
@@ -84,3 +84,4 @@ test('committed environment example contains no OpenAI or Gemini API key values'
     assert.equal(line, key + '=');
   }
 });
+

@@ -1,3 +1,5 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = { output: 'standalone' };
+import { validatePublicOrigins } from './scripts/public-config.mjs';
+const nextConfig = { output: 'standalone', env: validatePublicOrigins(process.env) };
 export default nextConfig;
+

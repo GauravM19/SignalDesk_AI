@@ -1,8 +1,8 @@
 {
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "build": "next build && node scripts/prepare-standalone.mjs",
+    "start": "node .next/standalone/server.js",
     "test:links": "node --test tests/*.test.mjs"
   },
   "dependencies": {
@@ -17,5 +17,6 @@
     "@types/react-dom": "^19.0.0"
   }
 }
+
 
 

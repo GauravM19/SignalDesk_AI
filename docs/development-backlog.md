@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 12 December 2026. This is planned work, not a claim of implemented features.
+Updated 13 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and provider-reported
@@ -21,8 +21,9 @@ Prioritise complete, tested behaviours over commit-count targets.
 6. **Briefing workflow:** generate from actual retrieved evidence, persist the
    generation result and provenance, then implement scheduling/delivery. Current
    records are saved draft configurations, not scheduled or delivered briefings.
-7. **Deployment acceptance:** configurable frontend build-time API URLs, host
-   secrets, browser viewport/keyboard tests and deployment smoke checks. Do not
+7. **Deployment acceptance:** host secrets, browser viewport/keyboard tests and
+   deployment smoke checks. Build-time frontend origins and standalone artifact
+   startup are now tested locally. Docker image/runtime checks remain separate. Do not
    claim public hosting, visual QA or free usage without executing those checks.
 
 ## Latest reliability work
@@ -43,4 +44,5 @@ daily allowance or a promise of free hosting/AI usage.
 Private dotenv variants are ignored by Git and each Docker build context. A
 tracked-filename check and regression fixtures run before app CI jobs. This is not
 general secret scanning and cannot prevent the first exposure from a forced push.
+
 
