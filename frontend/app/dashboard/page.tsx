@@ -6,7 +6,7 @@ import WorkspaceNavigation from '../components/WorkspaceNavigation';
 import SearchableSourceList from '../components/SearchableSourceList';
 import CopyAnswer from '../components/CopyAnswer';
 import { saveBriefing } from '../lib/briefing-request.mjs';
-import { requestResearch } from '../lib/research-request.mjs';
+import { useResearch } from '../lib/useResearch';
 import { saveSource } from '../lib/source-request.mjs';
 import { deleteSource } from '../lib/source-delete.mjs';
 import { fetchWorkspace } from '../lib/workspace-request.mjs';
@@ -41,11 +41,8 @@ export default function Dashboard() {
   const refreshInFlight = useRef(false);
   const [question, setQuestion] = useState('');
   const [context, setContext] = useState('');
-  const [answer, setAnswer] = useState('');
-  const [researchError, setResearchError] = useState('');
-  const [answerLabel, setAnswerLabel] = useState('');
-  const [researching, setResearching] = useState(false);
-  const researchInFlight = useRef(false);
+  const research = useResearch();
+  const { answer, error: researchError, label: answerLabel, loading: researching } = research;
 
   const loadWorkspace = useCallback(async () => {
     if (refreshInFlight.current || workspaceWriteInFlight.current) return;
@@ -133,21 +130,7 @@ export default function Dashboard() {
 
   async function askResearch(e: FormEvent) {
     e.preventDefault();
-    if (researchInFlight.current) return;
-    researchInFlight.current = true;
-    setResearching(true);
-    setResearchError('');
-    setAnswer('');
-    try {
-      const result = await requestResearch(question, AI, undefined, context);
-      setAnswer(result.answer);
-      setAnswerLabel(result.label);
-    } catch (error) {
-      setResearchError(error instanceof Error ? error.message : 'Research failed. Please try again.');
-    } finally {
-      researchInFlight.current = false;
-      setResearching(false);
-    }
+    await research.run(question, AI, context);
   }
 
   return <main className="workspace">
@@ -185,7 +168,7 @@ export default function Dashboard() {
         </div>
         <div id="chat" className="chat-banner"><div><span className="chat-spark" aria-hidden="true">✦</span><strong>Ask SignalDesk</strong><p>Optionally paste source context below. It is caller-supplied text, not retrieved or citation-verified evidence.</p></div><form className="workspace-chat" onSubmit={askResearch} aria-label="Research question" aria-busy={researching}><label className="sr-only" htmlFor="research-question">Research question</label><input id="research-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a research question..." required minLength={3} maxLength={500} disabled={researching} /><button type="submit" disabled={researching}>{researching ? 'Researching…' : 'Run research'}</button></form></div>
         <details className="context-editor"><summary>Optional source context</summary><label className="form-label" htmlFor="research-context">Paste text to use with your question</label><textarea id="research-context" value={context} onChange={event => setContext(event.target.value)} maxLength={12000} disabled={researching} aria-describedby="research-context-help" /><p id="research-context-help" className="field-help">{context.length}/12,000 characters. This text is sent to the AI service; do not paste secrets or personal data. With a configured model key, it may be sent to the model provider. No key means demo mode.</p></details>
-        {researching && <p role="status">Waiting for the AI service…</p>}
+        {researching && <div className="research-pending"><p role="status">Waiting for the AI service…</p><button className="research-cancel" type="button" onClick={() => { research.cancel(); requestAnimationFrame(() => document.getElementById('research-question')?.focus()); }} aria-label="Cancel research request">Cancel research</button></div>}{research.notice && <p role="status">{research.notice}</p>}
         {researchError && <p className="research-error" role="alert">{researchError}</p>}
         {answer && <div className="research-result" role="status" aria-live="polite"><div className="panel-label">{answerLabel}</div><p>{answer}</p><CopyAnswer key={`${answerLabel}:${answer}`} answer={answer} label={answerLabel} /></div>}
       </section>
@@ -193,6 +176,7 @@ export default function Dashboard() {
     <SiteFooter />
   </main>;
 }
+
 
 
 

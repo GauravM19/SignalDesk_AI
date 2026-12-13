@@ -139,6 +139,9 @@ The context is caller-supplied text, not automatically retrieved evidence.
 Research answers on both pages include a Copy answer action. It copies the
 evidence-status label along with the answer, and shows manual-copy guidance if
 browser clipboard permission or support is unavailable.
+Both forms also support [cancelling research](docs/research-cancellation.md): input
+is preserved and late answers cannot overwrite a newer run. Cancellation stops
+waiting in the browser; it does not guarantee upstream work or quota use stops.
 
 - Demo configuration: `mode: "demo"`, `grounded: false`.
 - Key configured but context missing/blank: `status: "insufficient_evidence"`;

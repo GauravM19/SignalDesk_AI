@@ -110,4 +110,33 @@ test('research keeps unknown, inherited, mismatched and unreadable error codes g
   await assert.rejects(requestResearch('Question','http://ai',async()=>new Response('private upstream secret',{status:502})),/could not complete/);
 });
 
+test('research rejects a pre-cancelled signal without making a request', async () => {
+  const controller=new AbortController();controller.abort();
+  await assert.rejects(requestResearch('Question','http://ai',()=>assert.fail('Must not fetch'),'Context',controller.signal),/Research cancelled/);
+});
+
+test('research forwards cancellation and distinguishes it from a provider deadline', async () => {
+  const controller=new AbortController();
+  await assert.rejects(requestResearch('Question','http://ai',async(url,options)=>{
+    controller.abort();assert.equal(options.signal.aborted,true);
+    throw new DOMException('Private transport detail','AbortError');
+  },'Context',controller.signal),/Research cancelled/);
+});
+
+test('cancellation during response-body parsing never returns an answer', async () => {
+  const controller=new AbortController();
+  await assert.rejects(requestResearch('Question','http://ai',async()=>({ok:true,json:async()=>{
+    controller.abort();return {answer:'Too late'};
+  }}),'Context',controller.signal),/Research cancelled/);
+});
+
+test('response-body timeout errors remain timeouts for both success and failure statuses', async () => {
+  for(const ok of [true,false]){
+    await assert.rejects(requestResearch('Question','http://ai',async()=>({ok,status:502,json:async()=>{
+      throw new DOMException('Private body detail','TimeoutError');
+    }})),/Research timed out/);
+  }
+});
+
+
 

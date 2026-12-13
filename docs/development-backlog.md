@@ -45,4 +45,8 @@ Private dotenv variants are ignored by Git and each Docker build context. A
 tracked-filename check and regression fixtures run before app CI jobs. This is not
 general secret scanning and cannot prevent the first exposure from a forced push.
 
+Research requests can now be cancelled from either page. Shared lifecycle tests
+cover stale completions, duplicate submits and unmount cleanup. Live browser and
+provider cancellation acceptance remain separate; no zero-usage guarantee is made.
+
 

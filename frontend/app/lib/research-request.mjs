@@ -9,7 +9,7 @@ const providerGuidance = {
 };
 
 /** Shared request boundary: never turn transport failures into AI answers. */
-export async function requestResearch(question, baseUrl, fetcher = fetch, context = '') {
+export async function requestResearch(question, baseUrl, fetcher = fetch, context = '', signal) {
   const trimmed = question.trim();
   if (trimmed.length < 3 || trimmed.length > 500) {
     throw new Error('Enter a question between 3 and 500 characters.');
@@ -18,23 +18,31 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
     throw new Error('Source context must be text up to 12,000 characters.');
   }
   const cleanContext = context.trim();
+  const deadline = AbortSignal.timeout(20000);
+  const requestSignal = signal ? AbortSignal.any([deadline, signal]) : deadline;
+  const checkInterruption = error => {
+    if (signal?.aborted) throw new Error('Research cancelled. The provider may still finish processing.');
+    if (deadline.aborted || error?.name === 'TimeoutError' || error?.name === 'AbortError') {
+      throw new Error('Research timed out. Please try again.');
+    }
+  };
+  checkInterruption();
   let response;
   try {
     response = await fetcher(`${baseUrl.replace(/\/$/, '')}/ai/chat`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ question: trimmed, ...(cleanContext ? { context: cleanContext } : {}) }),
-      signal: AbortSignal.timeout(20000)
+      signal: requestSignal
     });
   } catch (error) {
-    if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
-      throw new Error('Research timed out. Please try again.');
-    }
+    checkInterruption(error);
     throw new Error('Cannot reach the AI service. Check that it is running and try again.');
   }
   if (!response.ok) {
     let failure;
-    try { failure = await response.json(); } catch { /* Non-JSON failures stay generic. */ }
+    try { failure = await response.json(); } catch (error) { checkInterruption(error); }
+    checkInterruption();
     const guidance = failure && typeof failure.code === 'string'
       && Object.hasOwn(providerGuidance, failure.code) ? providerGuidance[failure.code] : undefined;
     if (guidance && guidance[0] === response.status) throw new Error(guidance[1]);
@@ -43,9 +51,11 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
       : 'The AI service could not complete this request. Please try again.');
   }
   let data;
-  try { data = await response.json(); } catch {
+  try { data = await response.json(); } catch (error) {
+    checkInterruption(error);
     throw new Error('The AI service returned an unreadable response. Please try again.');
   }
+  checkInterruption();
   if (!data || typeof data.answer !== 'string' || !data.answer.trim()) {
     throw new Error('The AI service returned no answer. Please try again.');
   }
@@ -54,4 +64,5 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
     : 'AI response — evidence has not been verified';
   return { answer: data.answer.trim(), label };
 }
+
 

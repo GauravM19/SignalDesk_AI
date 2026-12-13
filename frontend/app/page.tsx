@@ -1,10 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import SiteNavigation from './components/SiteNavigation';
 import SiteFooter from './components/SiteFooter';
 import CopyAnswer from './components/CopyAnswer';
-import { requestResearch } from './lib/research-request.mjs';
+import { useResearch } from './lib/useResearch';
 
 const features = [
   ['01', 'Save source metadata', 'Store RSS source names and URLs through the Java API. Feed fetching and indexing are not implemented yet.'],
@@ -20,28 +20,11 @@ const prompts = [
 
 export default function Home() {
   const [question, setQuestion] = useState('');
-  const [answer, setAnswer] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [answerLabel, setAnswerLabel] = useState('');
-  const inFlight = useRef(false);
+  const research = useResearch();
+  const { answer, loading, error, label: answerLabel } = research;
 
   const ask = async () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setLoading(true);
-    setError('');
-    setAnswer(null);
-    try {
-      const result = await requestResearch(question, process.env.NEXT_PUBLIC_AI_URL || 'http://localhost:4000');
-      setAnswer(result.answer);
-      setAnswerLabel(result.label);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Research failed. Please try again.');
-    } finally {
-      inFlight.current = false;
-      setLoading(false);
-    }
+    await research.run(question, process.env.NEXT_PUBLIC_AI_URL || 'http://localhost:4000');
   };
 
   return <main>
@@ -69,12 +52,13 @@ export default function Home() {
 
     <section id="demo" className="demo-section">
       <div><div className="section-kicker">TRY THE AI SERVICE</div><h2>Ask a question. Check its limits.</h2><p>This form sends no source context. Without a model key the service returns a demo; with a key it reports insufficient evidence. Source-grounded research is not available here yet.</p><div className="prompt-list">{prompts.map(prompt => <button key={prompt} className="prompt-chip" disabled={loading} onClick={() => setQuestion(prompt)}>{prompt}</button>)}</div></div>
-      <div className="chat-card"><div className="chat-label">RESEARCH CHAT</div><form className="question-row" aria-label="Demo research question" aria-busy={loading} onSubmit={e => { e.preventDefault(); void ask(); }}><label className="sr-only" htmlFor="demo-question">Research question</label><input id="demo-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder="What changed in AI this week?" required minLength={3} maxLength={500} disabled={loading} /><button type="submit" disabled={loading}>{loading ? 'Researching…' : 'Ask'}</button></form>{loading && <p role="status">Waiting for the AI service…</p>}{error && <p className="research-error" role="alert">{error}</p>}{answer && <div className="answer" role="status"><strong>{answerLabel}</strong><p>{answer}</p><CopyAnswer key={`${answerLabel}:${answer}`} answer={answer} label={answerLabel} /></div>}</div>
+      <div className="chat-card"><div className="chat-label">RESEARCH CHAT</div><form className="question-row" aria-label="Demo research question" aria-busy={loading} onSubmit={e => { e.preventDefault(); void ask(); }}><label className="sr-only" htmlFor="demo-question">Research question</label><input id="demo-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder="What changed in AI this week?" required minLength={3} maxLength={500} disabled={loading} /><button type="submit" disabled={loading}>{loading ? 'Researching…' : 'Ask'}</button></form>{loading && <div className="research-pending"><p role="status">Waiting for the AI service…</p><button className="research-cancel" type="button" onClick={() => { research.cancel(); requestAnimationFrame(() => document.getElementById('demo-question')?.focus()); }} aria-label="Cancel research request">Cancel research</button></div>}{research.notice && <p role="status">{research.notice}</p>}{error && <p className="research-error" role="alert">{error}</p>}{answer && <div className="answer" role="status"><strong>{answerLabel}</strong><p>{answer}</p><CopyAnswer key={`${answerLabel}:${answer}`} answer={answer} label={answerLabel} /></div>}</div>
     </section>
 
     <section id="product" className="cta"><div><div className="section-kicker">EXPLORE THE PROTOTYPE</div><h2>See what works today and what comes next.</h2></div><a className="primary" href="/dashboard">Open workspace</a></section>
     <SiteFooter />
   </main>;
 }
+
 
 
