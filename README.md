@@ -52,6 +52,10 @@ Open:
 - [Java health](http://localhost:8080/api/health)
 - [AI health](http://localhost:4000/health)
 
+Development ports are [published only on 127.0.0.1](docs/local-network.md).
+Access from another device is intentionally unavailable until safe public access
+is designed. Internal container networking and the database volume are unchanged.
+
 Docker Desktop must be running. If a service fails:
 
 ```powershell

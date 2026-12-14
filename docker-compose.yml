@@ -5,7 +5,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-signaldesk}
       POSTGRES_USER: ${POSTGRES_USER:-signaldesk}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-signaldesk}
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     volumes: ["signaldesk_pg:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-signaldesk} -d ${POSTGRES_DB:-signaldesk}"]
@@ -20,7 +20,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-signaldesk}
       AI_SERVICE_URL: http://node-ai:4000
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -38,17 +38,18 @@ services:
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
-    ports: ["4000:4000"]
+    ports: ["127.0.0.1:4000:4000"]
   frontend:
     build:
       context: ./frontend
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
         NEXT_PUBLIC_AI_URL: ${NEXT_PUBLIC_AI_URL:-http://localhost:4000}
-    ports: ["3000:3000"]
+    ports: ["127.0.0.1:3000:3000"]
     depends_on: [java-api, node-ai]
 volumes:
   signaldesk_pg:
+
 
 
 

@@ -48,6 +48,10 @@ Do not publish the prototype merely because a frontend artifact runs. User ident
 workspace authorisation, private backend networking, shared quotas, PostgreSQL
 backup/restore and mobile/browser acceptance remain production work. No paid host,
 custom domain or billing configuration is enabled by these changes.
+The development Compose ports now bind to loopback only; see
+[local networking](local-network.md). This reduces default host exposure but is
+not an authenticated public deployment or a runtime network audit.
 
 References: [Next.js standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output)
 and [environment variables](https://nextjs.org/docs/app/guides/environment-variables).
+

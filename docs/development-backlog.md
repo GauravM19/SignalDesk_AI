@@ -69,5 +69,9 @@ Workspace loading now has static accessible metric skeletons and explicit retry
 recovery. Both create handlers require a validated initial snapshot. Browser
 fault-injection and keyboard acceptance remain pending, not implied by unit tests.
 
+Development Compose publications now use explicit loopback bindings. CI validates
+the normalized Compose configuration without printing environment values. Runtime
+network exposure, identity and public deployment remain separate acceptance gates.
+
 
 
