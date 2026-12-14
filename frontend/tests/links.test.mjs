@@ -55,6 +55,10 @@ test('all landing and dashboard links resolve in the production build', { timeou
     assert.match(home, /Retrieval, citations and scheduled briefings come next/);
     assert.match(home, /planned integrations, not connected services/);
     assert.match(dashboard, /Loading workspace records/);
+    assert.equal((dashboard.match(/class="workspace-skeleton-bar" aria-hidden="true"/g)||[]).length,2);
+    assert.match(dashboard, /class="stats" aria-busy="true"/);
+    assert.match(dashboard, /class="sr-only">Loading sources/);
+    assert.match(dashboard, /class="sr-only">Loading briefings/);
     assert.match(dashboard, /Citation retrieval is not implemented/);
     assert.match(dashboard, /Database-backed draft configurations/);
     assert.match(dashboard, /Saved briefing drafts/);
@@ -160,5 +164,6 @@ test('all landing and dashboard links resolve in the production build', { timeou
     await app.close();
   }
 });
+
 
 

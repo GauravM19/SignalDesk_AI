@@ -186,6 +186,9 @@ For browser, keyboard and mobile acceptance checks, use the
 [browser UI QA checklist](docs/browser-ui-qa.md). Its pending results are separate
 from automated test results. Track implementation progress in the
 [UI improvement tracker](docs/ui-improvements.md).
+The [workspace recovery flow](docs/workspace-recovery.md) distinguishes initial
+loading skeletons, unavailable records and stale snapshots, with an explicit retry
+action. Creation forms wait for a validated initial workspace snapshot.
 
 From `node-ai`:
 
@@ -252,6 +255,7 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
 

@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 13 December 2026. This is planned work, not a claim of implemented features.
+Updated 14 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and provider-reported
@@ -64,5 +64,10 @@ planned app-specific semantic scope policy or user/workspace authorisation.
   unverified work into commits merely to meet a daily count target.
 - Visual redesign and new public pages await the user's design input. Existing
   branding remains unchanged apart from the functional cancellation control.
+
+Workspace loading now has static accessible metric skeletons and explicit retry
+recovery. Both create handlers require a validated initial snapshot. Browser
+fault-injection and keyboard acceptance remain pending, not implied by unit tests.
+
 
 

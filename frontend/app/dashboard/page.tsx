@@ -5,6 +5,8 @@ import SiteFooter from '../components/SiteFooter';
 import WorkspaceNavigation from '../components/WorkspaceNavigation';
 import SearchableSourceList from '../components/SearchableSourceList';
 import CopyAnswer from '../components/CopyAnswer';
+import { WorkspaceStatus } from '../components/WorkspaceStatus.mjs';
+import { canStartWorkspaceWrite } from '../lib/workspace-write.mjs';
 import { saveBriefing } from '../lib/briefing-request.mjs';
 import { useResearch } from '../lib/useResearch';
 import { saveSource } from '../lib/source-request.mjs';
@@ -37,18 +39,22 @@ export default function Dashboard() {
   const [message, setMessage] = useState('');
   const [refreshing, setRefreshing] = useState(true);
   const [workspaceLoaded, setWorkspaceLoaded] = useState(false);
-  const [workspaceError, setWorkspaceError] = useState('');
+  const [workspaceError, setWorkspaceError] = useState(false);
   const refreshInFlight = useRef(false);
   const [question, setQuestion] = useState('');
   const [context, setContext] = useState('');
   const research = useResearch();
   const { answer, error: researchError, label: answerLabel, loading: researching } = research;
+  const workspaceWriteBlocked = !canStartWorkspaceWrite({
+    loaded: workspaceLoaded, refreshing, writing: savingSource || savingBriefing || removingSource,
+    pendingRemoval: !!pendingRemovalId
+  });
 
   const loadWorkspace = useCallback(async () => {
     if (refreshInFlight.current || workspaceWriteInFlight.current) return;
     refreshInFlight.current = true;
     setRefreshing(true);
-    setWorkspaceError('');
+    setWorkspaceError(false);
     setMessage('');
     try {
       const snapshot = await fetchWorkspace(API);
@@ -57,7 +63,7 @@ export default function Dashboard() {
       setWorkspaceLoaded(true);
       setMessage('Workspace records refreshed. Briefing drafts are saved in the database; generation and delivery are not implemented.');
     } catch {
-      setWorkspaceError('Could not refresh workspace records. Check the Java API and select Refresh. Any previously loaded records are retained.');
+      setWorkspaceError(true);
     } finally {
       refreshInFlight.current = false;
       setRefreshing(false);
@@ -68,7 +74,8 @@ export default function Dashboard() {
 
   async function addBriefing(e: FormEvent) {
     e.preventDefault();
-    if (workspaceWriteInFlight.current || refreshInFlight.current || pendingRemovalId || !workspaceLoaded) return;
+    if (!canStartWorkspaceWrite({ loaded: workspaceLoaded, refreshing: refreshInFlight.current,
+      writing: workspaceWriteInFlight.current, pendingRemoval: !!pendingRemovalId })) return;
     workspaceWriteInFlight.current = true;
     setSavingBriefing(true);
     setBriefingSuccess('');
@@ -89,7 +96,8 @@ export default function Dashboard() {
 
   async function addSource(e: FormEvent) {
     e.preventDefault();
-    if (workspaceWriteInFlight.current || refreshInFlight.current || pendingRemovalId) return;
+    if (!canStartWorkspaceWrite({ loaded: workspaceLoaded, refreshing: refreshInFlight.current,
+      writing: workspaceWriteInFlight.current, pendingRemoval: !!pendingRemovalId })) return;
     workspaceWriteInFlight.current = true;
     setSavingSource(true);
     setSourceError('');
@@ -140,16 +148,17 @@ export default function Dashboard() {
       <aside aria-label="Workspace navigation"><div className="aside-label">WORKSPACE</div><WorkspaceNavigation /><div className="aside-footer">Prototype workspace</div></aside>
       <section id="overview" className="dashboard" tabIndex={-1} aria-label="Workspace overview">
         <div className="dash-heading"><div><div className="section-kicker">RESEARCH WORKSPACE PROTOTYPE</div><h1>Welcome, Gaurav.</h1><p>Save source metadata, inspect briefing records and try the AI service.</p></div><a className="primary" href="#chat">Ask SignalDesk</a></div>
-        {refreshing && <p role="status">Loading workspace records…</p>}
-        {workspaceError && <p className="research-error" role="alert">{workspaceError}</p>}
-        <div className="stats"><div><span>Saved sources</span><strong>{workspaceLoaded ? sources.length : refreshing ? 'Loading…' : 'Not loaded'}</strong><small>{workspaceLoaded && workspaceError ? 'Last loaded records; refresh failed' : 'Metadata only; not indexed'}</small></div><div><span>Briefing records</span><strong>{workspaceLoaded ? briefings.length : refreshing ? 'Loading…' : 'Not loaded'}</strong><small>{workspaceLoaded && workspaceError ? 'Last loaded records; refresh failed' : 'Database-backed draft configurations'}</small></div><div><span>Evidence coverage</span><strong>Not measured</strong><small>Citation retrieval is not implemented</small></div></div>
+        <WorkspaceStatus loading={refreshing} loaded={workspaceLoaded} failed={workspaceError}
+          busy={savingSource || savingBriefing || removingSource || !!pendingRemovalId}
+          onRetry={() => { void loadWorkspace(); requestAnimationFrame(() => document.getElementById('overview')?.focus()); }} />
+        <div className="stats" aria-busy={refreshing}><div><span>Saved sources</span><strong>{workspaceLoaded ? sources.length : refreshing ? <><span className="workspace-skeleton-bar" aria-hidden="true" /><span className="sr-only">Loading sources…</span></> : 'Not loaded'}</strong><small>{workspaceLoaded && workspaceError ? 'Last loaded records; refresh failed' : 'Metadata only; not indexed'}</small></div><div><span>Briefing records</span><strong>{workspaceLoaded ? briefings.length : refreshing ? <><span className="workspace-skeleton-bar" aria-hidden="true" /><span className="sr-only">Loading briefings…</span></> : 'Not loaded'}</strong><small>{workspaceLoaded && workspaceError ? 'Last loaded records; refresh failed' : 'Database-backed draft configurations'}</small></div><div><span>Evidence coverage</span><strong>Not measured</strong><small>Citation retrieval is not implemented</small></div></div>
         <div className="dash-grid">
           <div id="briefings" className="panel">
             <div className="panel-head"><div><div className="panel-label">BRIEFING RECORDS</div><h2>Saved briefing drafts</h2></div><span className="chip">DRAFTS</span></div>
             {briefings.length ? briefings.map(b => <div className="briefing-row" key={b.id}><span className="briefing-icon" aria-hidden="true">✦</span><div><strong>{b.title}</strong><p>{b.summary}</p><small>{b.topic} · Requested time {b.deliveryTime} · No automatic delivery</small></div></div>) : <div className="empty-state">{refreshing ? 'Loading briefing records…' : !workspaceLoaded ? 'Briefing records have not loaded. Use Refresh to try again.' : 'No saved briefing drafts yet.'}</div>}
             <form className="briefing-form" onSubmit={addBriefing} aria-label="Create a briefing draft" aria-busy={savingBriefing} aria-describedby="briefing-draft-help">
               <p className="field-help" id="briefing-draft-help">Save a configuration only. Generation, scheduling and delivery are not implemented. Load the workspace before saving.</p>
-              <fieldset disabled={savingBriefing || savingSource || removingSource || refreshing || !workspaceLoaded || !!pendingRemovalId}>
+              <fieldset disabled={workspaceWriteBlocked}>
                 <legend className="sr-only">Briefing draft details</legend>
                 <label className="form-label" htmlFor="briefing-title">Draft title</label>
                 <input id="briefing-title" value={briefingTitle} onChange={event => setBriefingTitle(event.target.value)} required maxLength={200} />
@@ -164,7 +173,7 @@ export default function Dashboard() {
             {briefingSuccess && <p className="form-message" role="status">{briefingSuccess}</p>}
             {briefingError && <p className="research-error" role="alert">{briefingError}</p>}
           </div>
-          <div id="sources" className="panel"><div className="panel-head"><div><div className="panel-label">SOURCE LIBRARY</div><h2 id="sources-title" tabIndex={-1}>Saved sources</h2></div><span className="count" aria-label={`${sources.length} saved sources`}>{sources.length}</span></div><SearchableSourceList sources={sources} pendingRemovalId={pendingRemovalId} busy={savingSource || savingBriefing || removingSource || refreshing} onRequestRemoval={source => { setPendingRemovalId(source.id); setSourceError(''); setSourceSuccess(''); }} onConfirmRemoval={removeSource} onCancelRemoval={() => { const id = pendingRemovalId; setPendingRemovalId(''); requestAnimationFrame(() => document.getElementById(`remove-source-${id}`)?.focus()); }} /><form className="add-source" onSubmit={addSource} aria-label="Save a source" aria-busy={savingSource}><label className="form-label" htmlFor="source-name">Source name</label><input id="source-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Technology news" required maxLength={255} disabled={savingSource || savingBriefing || removingSource || !!pendingRemovalId} /><label className="form-label" htmlFor="source-url">RSS feed URL</label><input id="source-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.org/feed.xml" aria-describedby="source-url-help" required maxLength={1000} disabled={savingSource || savingBriefing || removingSource || !!pendingRemovalId} /><p className="field-help" id="source-url-help">Use an HTTP or HTTPS feed URL without login details. Saving stores metadata only.</p><button type="submit" disabled={savingSource || savingBriefing || removingSource || refreshing || !!pendingRemovalId}>{savingSource ? 'Saving…' : 'Save source'}</button></form>{savingSource && <p role="status">Saving source metadata…</p>}{sourceSuccess && <p className="form-message" role="status">{sourceSuccess}</p>}{sourceError && <p className="research-error" role="alert">{sourceError}</p>}{message && <p className="form-message" role="status" aria-live="polite">{message}</p>}</div>
+          <div id="sources" className="panel"><div className="panel-head"><div><div className="panel-label">SOURCE LIBRARY</div><h2 id="sources-title" tabIndex={-1}>Saved sources</h2></div><span className="count" aria-label={`${sources.length} saved sources`}>{sources.length}</span></div><SearchableSourceList sources={sources} pendingRemovalId={pendingRemovalId} busy={savingSource || savingBriefing || removingSource || refreshing} onRequestRemoval={source => { setPendingRemovalId(source.id); setSourceError(''); setSourceSuccess(''); }} onConfirmRemoval={removeSource} onCancelRemoval={() => { const id = pendingRemovalId; setPendingRemovalId(''); requestAnimationFrame(() => document.getElementById(`remove-source-${id}`)?.focus()); }} /><form className="add-source" onSubmit={addSource} aria-label="Save a source" aria-busy={savingSource}><label className="form-label" htmlFor="source-name">Source name</label><input id="source-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Technology news" required maxLength={255} disabled={workspaceWriteBlocked} /><label className="form-label" htmlFor="source-url">RSS feed URL</label><input id="source-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.org/feed.xml" aria-describedby="source-url-help" required maxLength={1000} disabled={workspaceWriteBlocked} /><p className="field-help" id="source-url-help">Use an HTTP or HTTPS feed URL without login details. Saving stores metadata only. Load the workspace before saving.</p><button type="submit" disabled={workspaceWriteBlocked}>{savingSource ? 'Saving…' : 'Save source'}</button></form>{savingSource && <p role="status">Saving source metadata…</p>}{sourceSuccess && <p className="form-message" role="status">{sourceSuccess}</p>}{sourceError && <p className="research-error" role="alert">{sourceError}</p>}{message && <p className="form-message" role="status" aria-live="polite">{message}</p>}</div>
         </div>
         <div id="chat" className="chat-banner"><div><span className="chat-spark" aria-hidden="true">✦</span><strong>Ask SignalDesk</strong><p>Optionally paste source context below. It is caller-supplied text, not retrieved or citation-verified evidence.</p></div><form className="workspace-chat" onSubmit={askResearch} aria-label="Research question" aria-busy={researching}><label className="sr-only" htmlFor="research-question">Research question</label><input id="research-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a research question..." required minLength={3} maxLength={500} disabled={researching} /><button type="submit" disabled={researching}>{researching ? 'Researching…' : 'Run research'}</button></form></div>
         <details className="context-editor"><summary>Optional source context</summary><label className="form-label" htmlFor="research-context">Paste text to use with your question</label><textarea id="research-context" value={context} onChange={event => setContext(event.target.value)} maxLength={12000} disabled={researching} aria-describedby="research-context-help" /><p id="research-context-help" className="field-help">{context.length}/12,000 characters. This text is sent to the AI service; do not paste secrets or personal data. With a configured model key, it may be sent to the model provider. No key means demo mode.</p></details>
@@ -176,6 +185,7 @@ export default function Dashboard() {
     <SiteFooter />
   </main>;
 }
+
 
 
 
