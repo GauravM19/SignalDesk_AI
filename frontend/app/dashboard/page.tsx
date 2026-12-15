@@ -11,7 +11,7 @@ import { saveBriefing } from '../lib/briefing-request.mjs';
 import { useResearch } from '../lib/useResearch';
 import { saveSource } from '../lib/source-request.mjs';
 import { deleteSource } from '../lib/source-delete.mjs';
-import { fetchWorkspace } from '../lib/workspace-request.mjs';
+import { createWorkspaceSession, type WorkspaceSession } from '../lib/workspace-session.mjs';
 
 type Source = { id: string; name: string; type: string; url: string; status: string };
 type Briefing = { id: string; title: string; topic: string; summary: string; deliveryTime: string; status: string };
@@ -41,6 +41,7 @@ export default function Dashboard() {
   const [workspaceLoaded, setWorkspaceLoaded] = useState(false);
   const [workspaceError, setWorkspaceError] = useState(false);
   const refreshInFlight = useRef(false);
+  const workspaceSession = useRef<WorkspaceSession | null>(null);
   const [question, setQuestion] = useState('');
   const [context, setContext] = useState('');
   const research = useResearch();
@@ -52,25 +53,33 @@ export default function Dashboard() {
 
   const loadWorkspace = useCallback(async () => {
     if (refreshInFlight.current || workspaceWriteInFlight.current) return;
-    refreshInFlight.current = true;
-    setRefreshing(true);
-    setWorkspaceError(false);
-    setMessage('');
-    try {
-      const snapshot = await fetchWorkspace(API);
-      setSources(snapshot.sources);
-      setBriefings(snapshot.briefings);
-      setWorkspaceLoaded(true);
-      setMessage('Workspace records refreshed. Briefing drafts are saved in the database; generation and delivery are not implemented.');
-    } catch {
-      setWorkspaceError(true);
-    } finally {
-      refreshInFlight.current = false;
-      setRefreshing(false);
-    }
+    await workspaceSession.current?.load(API);
   }, []);
 
-  useEffect(() => { loadWorkspace(); }, [loadWorkspace]);
+  useEffect(() => {
+    // A new owner on every effect setup also supports React's development replay.
+    const session = createWorkspaceSession(state => {
+      refreshInFlight.current = state.loading;
+      setRefreshing(state.loading);
+      setWorkspaceError(state.failed);
+      if (state.loading) setMessage('');
+      if (state.snapshot) {
+        setSources(state.snapshot.sources);
+        setBriefings(state.snapshot.briefings);
+        setWorkspaceLoaded(true);
+        setMessage('Workspace records refreshed. Briefing drafts are saved in the database; generation and delivery are not implemented.');
+      }
+    });
+    workspaceSession.current = session;
+    void session.load(API);
+    return () => {
+      session.dispose();
+      if (workspaceSession.current === session) {
+        workspaceSession.current = null;
+        refreshInFlight.current = false;
+      }
+    };
+  }, []);
 
   async function addBriefing(e: FormEvent) {
     e.preventDefault();
@@ -185,6 +194,7 @@ export default function Dashboard() {
     <SiteFooter />
   </main>;
 }
+
 
 
 

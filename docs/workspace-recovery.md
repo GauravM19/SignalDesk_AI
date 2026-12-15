@@ -1,5 +1,19 @@
 # Workspace loading and recovery
 
+## Read cancellation and navigation
+
+Workspace refreshes now share one 15-second deadline and cancellation signal for
+both list requests. Leaving the page aborts the active read; a late success or
+failure cannot update a disposed workspace. Repeated refresh clicks are coalesced.
+If either list fails, its sibling is cancelled and the last complete snapshot is
+retained. Reads use `cache: 'no-store'`; this is not authentication or access control.
+
+The effect creates a fresh read owner when remounted, including React development
+effect replay. Explicit retry remains available. Creating or deleting records is
+not cancelled, automatically retried, or undone by this read-only lifecycle change.
+Unit tests use controlled late completions and abort signals; live browser
+navigation and network fault-injection acceptance remain separate checks.
+
 The dashboard distinguishes an initial load, a refresh of an existing snapshot,
 an actual empty result and an unavailable API. Two static skeleton bars fill the
 source/briefing metric cards during initial loading; they are hidden from assistive
@@ -22,3 +36,4 @@ The source-removal confirmation remains independently usable for loaded records.
 Tests cover rendered loading/error states, explicit retry callbacks, write guards,
 page wiring and the actual production initial HTML. They do not replace manual
 browser keyboard, screen-reader, offline-network or mobile acceptance checks.
+
