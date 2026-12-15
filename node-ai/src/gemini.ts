@@ -2,6 +2,7 @@ import { AIMessage, type BaseMessage } from '@langchain/core/messages';
 import { RunnableLambda } from '@langchain/core/runnables';
 import { z } from 'zod';
 import { ProviderFailure, failureKindForStatus } from './provider-error.js';
+import { readBoundedJson } from './bounded-json.js';
 
 const completion = z.object({
   promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
@@ -56,7 +57,7 @@ export function createGeminiResearchModel(config: { apiKey: string; model: strin
       throw new ProviderFailure(failureKindForStatus(response.status), `Gemini request failed (HTTP ${response.status}).`);
     }
     let data: unknown;
-    try { data = await response.json(); }
+    try { data = await readBoundedJson(response, signal); }
     catch { throw new ProviderFailure(signal.aborted ? 'timeout' : 'output', 'Gemini returned an invalid response.'); }
     const parsed = completion.safeParse(data);
     if (!parsed.success || parsed.data.promptFeedback?.blockReason) {
@@ -70,4 +71,5 @@ export function createGeminiResearchModel(config: { apiKey: string; model: strin
     return new AIMessage(text);
   });
 }
+
 

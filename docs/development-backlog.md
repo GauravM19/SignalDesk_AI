@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 14 December 2026. This is planned work, not a claim of implemented features.
+Updated 15 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and provider-reported
@@ -72,6 +72,15 @@ fault-injection and keyboard acceptance remain pending, not implied by unit test
 Development Compose publications now use explicit loopback bindings. CI validates
 the normalized Compose configuration without printing environment values. Runtime
 network exposure, identity and public deployment remain separate acceptance gates.
+
+Workspace reads now share a cancellation owner and deadline. Navigation suppresses
+late responses; failure cancels the sibling list request. This does not roll back
+or retry record writes. Native Gemini output is now incrementally byte-bounded
+and cancelled on deadline while reading the body, with mocked stream coverage.
+Neither change establishes live provider, browser navigation or public deployment
+acceptance. Next functional priority remains authorised source ingestion and
+retrieval with genuine evidence, rather than invented sync states or citations.
+
 
 
 

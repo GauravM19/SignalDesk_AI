@@ -63,6 +63,31 @@ test('native Gemini accepts a text question without system instructions', async 
   `);
 });
 
+test('native Gemini rejects oversized and broken response streams without disclosing their content',async()=>{
+  await isolated(`
+    for(const response of [new Response('fake-secret confidential-context'+'x'.repeat(65536)),
+      new Response(new ReadableStream({start(controller){controller.error(new Error('fake-secret confidential-context'));}}))]) {
+      globalThis.fetch=async()=>response;
+      await assert.rejects(model.invoke([new HumanMessage('Say OK')]),error=>
+        error.kind==='output' && error.message==='Gemini returned an invalid response.');
+    }
+  `);
+});
+
+test('native Gemini applies its deadline while reading a stalled successful response body',async()=>{
+  await isolated(`
+    const nativeTimeout=AbortSignal.timeout;let cancelled=false;
+    AbortSignal.timeout=ms=>{assert.equal(ms,15000);return nativeTimeout(5);};
+    globalThis.fetch=async()=>new Response(new ReadableStream({pull(){},cancel(){cancelled=true;}}));
+    const keepAlive=setInterval(()=>{},1000);
+    try {
+      await assert.rejects(model.invoke([new HumanMessage('Say OK')]),error=>
+        error.kind==='timeout' && error.message==='Gemini returned an invalid response.');
+      assert.equal(cancelled,true);
+    } finally {clearInterval(keepAlive);AbortSignal.timeout=nativeTimeout;}
+  `);
+});
+
 test('native Gemini rejects blocked, truncated, empty and malformed responses rather than displaying partial text', async () => {
   await isolated(`
     const candidate=(finishReason,parts)=>({candidates:[{finishReason,content:{parts}}]});
@@ -131,3 +156,4 @@ test('native Gemini passes its 15-second deadline through to the fetch transport
     } finally {clearInterval(keepAlive);AbortSignal.timeout=nativeTimeout;}
   `);
 });
+

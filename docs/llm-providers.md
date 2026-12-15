@@ -122,6 +122,19 @@ they are not a provider connectivity check, billing guarantee or exact root-caus
 
 ## Verification
 
+Native Gemini responses have a **64 KiB decoded-body limit**, enforced while
+reading the stream, not just against `Content-Length`. Oversized declared or
+actual bodies are cancelled and rejected. Split UTF-8 characters are supported;
+invalid UTF-8/JSON is rejected. The existing 15-second provider deadline also
+cancels a stalled response body after successful HTTP headers arrive.
+
+Oversized/invalid output maps to `AI_PROVIDER_OUTPUT_UNUSABLE`; a deadline maps
+to `AI_PROVIDER_TIMEOUT`. No partial answer or upstream body is returned. The
+limit bounds application-buffered JSON, not transport buffers or provider token
+usage. It is specific to the native Gemini adapter; the OpenAI SDK transport is
+unchanged. Cancelling a read does not guarantee that provider work or allowance
+consumption stops. No automatic retry or paid fallback is added.
+
 Automated checks use fake keys and mocked transports/model responses. They verify
 provider selection, SDK configuration, native Gemini URL/header/body formatting,
 system/user message separation, evidence-missing abstention and honest response
@@ -154,5 +167,6 @@ redirects. Non-2xx responses, network failures, blocked output, truncated output
 and missing final text use the safe categories above at the app boundary.
 There is no automatic fallback to a different provider or model, and the service
 never logs upstream response bodies. Keep `.env` untracked and never share keys.
+
 
 
