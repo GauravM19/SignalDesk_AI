@@ -9,6 +9,7 @@ import { createAiLimiter, readAiRequestLimit } from './rate-limit.js';
 import { publicProviderFailure } from './provider-error.js';
 import { createProviderGate, readAiConcurrency } from './provider-gate.js';
 import { privateAiResponse, requireAiJson } from './http-boundary.js';
+import { researchTokenUsage } from './token-usage.js';
 
 // Invalid explicit configuration fails at startup; never silently switch providers.
 const provider = readProviderConfig(process.env);
@@ -85,12 +86,14 @@ app.post('/ai/chat', async (req, res) => {
         .join('\n')
         .trim();
     if (!answer) throw new Error('Provider returned no text');
+    const tokenUsage = researchTokenUsage(response, provider.provider);
 
     // Supplying context does not prove that every generated claim is supported.
     // Keep grounding unverified until citation/claim checks are implemented.
     return res.json({
       answer, citations: [], grounded: false, groundingStatus: 'unverified',
-      contextProvided: true, mode: provider.provider
+      contextProvided: true, mode: provider.provider,
+      ...(tokenUsage ? { tokenUsage } : {})
     });
   } catch (error) {
     const failure = publicProviderFailure(error);
@@ -158,6 +161,7 @@ if (process.env.NODE_ENV !== 'test') {
   const server = app.listen(port, () => console.log(`SignalDesk AI listening on ${port}`));
   installShutdown(server);
 }
+
 
 
 

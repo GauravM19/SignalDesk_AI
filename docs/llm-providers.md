@@ -89,6 +89,12 @@ A successful response has `mode: gemini` or `mode: openai`, `contextProvided: tr
 `groundingStatus: unverified`, `grounded: false` and empty `citations`.
 Do not mistake a model-generated answer for evaluated faithfulness.
 
+When complete provider metadata is available, the response also includes
+`tokenUsage` with `source: provider`, `inputTokens`, `outputTokens` and
+`totalTokens`. These are displayed beside the answer, not presented as a remaining
+free allowance or bill. Missing counts remain unavailable. See
+[token usage and its limits](token-usage.md).
+
 Without nonblank context the model is not called. Provider failures expose only
 controlled error categories, never upstream bodies, credentials or source text:
 
@@ -167,6 +173,7 @@ redirects. Non-2xx responses, network failures, blocked output, truncated output
 and missing final text use the safe categories above at the app boundary.
 There is no automatic fallback to a different provider or model, and the service
 never logs upstream response bodies. Keep `.env` untracked and never share keys.
+
 
 
 

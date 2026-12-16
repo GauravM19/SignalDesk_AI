@@ -1,3 +1,5 @@
+import { readTokenUsage } from './token-usage.mjs';
+
 // Render only local, reviewed guidance; never display an upstream error string.
 const providerGuidance = {
   AI_BUSY: [503, 'The AI service is handling other requests. Wait a few seconds before trying again.'],
@@ -62,7 +64,10 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
   const label = data.mode === 'demo' ? 'Demo response — not evidence-backed'
     : data.status === 'insufficient_evidence' ? 'Insufficient evidence — source context is needed'
     : 'AI response — evidence has not been verified';
-  return { answer: data.answer.trim(), label };
+  const tokenUsage = ['openai', 'gemini'].includes(data.mode) && data.contextProvided === true
+    && data.status !== 'insufficient_evidence' ? readTokenUsage(data.tokenUsage) : null;
+  return { answer: data.answer.trim(), label, ...(tokenUsage ? { tokenUsage } : {}) };
 }
+
 
 

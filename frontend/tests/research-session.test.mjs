@@ -17,7 +17,7 @@ test('research session prevents duplicate work and publishes pending then succes
   const first=session.run('Question','http://ai','Context');
   await session.run('Duplicate','http://ai');assert.equal(calls,1);assert.equal(states[0].loading,true);
   pending.resolve({answer:'Answer',label:'Unverified'});await first;
-  assert.deepEqual(states.at(-1),{loading:false,answer:'Answer',label:'Unverified',error:'',notice:''});
+  assert.deepEqual(states.at(-1),{loading:false,answer:'Answer',label:'Unverified',error:'',notice:'',tokenUsage:null});
 });
 
 test('cancel aborts the browser request, keeps honest usage guidance and ignores its late answer', async () => {
@@ -67,3 +67,22 @@ test('both research pages use shared lifecycle handling and expose a non-submit 
   const hook=readFileSync(new URL('../app/lib/useResearch.ts',import.meta.url),'utf8');
   assert.match(hook,/session.current\?\.dispose\(\)/);
 });
+
+test('token usage belongs to its answer and is cleared on a new run, error or cancellation',async()=>{
+  const usage={source:'provider',inputTokens:20,outputTokens:5,totalTokens:30};
+  const states=[];let calls=0;const pending=deferred();
+  const session=createResearchSession(state=>states.push(state),async()=>{
+    calls++;
+    if(calls===1)return {answer:'Answer',label:'Unverified',tokenUsage:usage};
+    if(calls===2)throw new Error('Safe failure');
+    return pending.promise;
+  });
+  await session.run('First','http://ai');assert.deepEqual(states.at(-1).tokenUsage,usage);
+  await session.run('Second','http://ai');
+  assert.equal(states.at(-2).tokenUsage,null);assert.equal(states.at(-1).tokenUsage,null);
+  const work=session.run('Third','http://ai');session.cancel();
+  assert.equal(states.at(-1).tokenUsage,null);const count=states.length;
+  pending.resolve({answer:'Late',label:'Old',tokenUsage:usage});await work;
+  assert.equal(states.length,count);assert.equal(states.at(-1).tokenUsage,null);
+});
+

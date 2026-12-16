@@ -3,8 +3,10 @@ import { RunnableLambda } from '@langchain/core/runnables';
 import { z } from 'zod';
 import { ProviderFailure, failureKindForStatus } from './provider-error.js';
 import { readBoundedJson } from './bounded-json.js';
+import { geminiTokenUsage } from './token-usage.js';
 
 const completion = z.object({
+  usageMetadata: z.unknown().optional(),
   promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
   candidates: z.array(z.object({
     finishReason: z.literal('STOP'),
@@ -68,8 +70,14 @@ export function createGeminiResearchModel(config: { apiKey: string; model: strin
       .flatMap(part => typeof part.text === 'string' ? [part.text] : [])
       .join('').trim();
     if (!text) throw new ProviderFailure('output', 'Gemini returned no complete usable answer.');
-    return new AIMessage(text);
+    const usage = geminiTokenUsage(parsed.data.usageMetadata);
+    // Keep native counts separate: Gemini totals can include thought/tool tokens,
+    // so candidatesTokenCount is not necessarily totalTokenCount - promptTokenCount.
+    return new AIMessage({
+      content: text, response_metadata: usage ? { signaldeskTokenUsage: usage } : {}
+    });
   });
 }
+
 
 

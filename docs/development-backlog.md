@@ -1,10 +1,11 @@
 # Meaningful development backlog
 
-Updated 15 December 2026. This is planned work, not a claim of implemented features.
+Updated 16 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
-1. **Usage controls:** add persistent user/workspace budgets and provider-reported
-   token usage once identity exists. Current IP throttling and per-process concurrency are not a shared quota
+1. **Usage controls:** add persistent user/workspace budgets and usage history
+   once identity exists. Per-answer provider-reported counts are now displayed
+   when complete; they are not a budget, cost or daily total. Current IP throttling and per-process concurrency are not a shared quota
    or provider spend cap. Do not enable billing or paid fallback automatically.
 2. **Identity and authorisation:** introduce authenticated workspace ownership and
    cross-workspace denial tests before exposing write APIs or LLM access publicly.
@@ -80,6 +81,13 @@ and cancelled on deadline while reading the body, with mocked stream coverage.
 Neither change establishes live provider, browser navigation or public deployment
 acceptance. Next functional priority remains authorised source ingestion and
 retrieval with genuine evidence, rather than invented sync states or citations.
+
+Research answers now expose validated provider-reported token counts, when
+available, through both Gemini and OpenAI adapters. The UI clears old counts on
+new requests/cancellation and explains unavailable metadata rather than inventing
+zero. See [token usage](token-usage.md). Persistent budgets, identity, real source
+ingestion/retrieval and public deployment acceptance remain unfinished.
+
 
 
 

@@ -36,6 +36,79 @@ test('provider selection preserves legacy OpenAI and defaults to non-billable de
   `);
 });
 
+test('Gemini HTTP answers expose only complete provider counts without inventing missing usage',async()=>{
+  await isolated(`
+    (async()=>{try {
+    const assert=require('node:assert/strict'),localFetch=globalThis.fetch;let usage,calls=0;
+    globalThis.fetch=async(url,options)=>{
+      if(String(url).startsWith('http://127.0.0.1:'))return localFetch(url,options);
+      assert.equal(String(url),'https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent');
+      calls++;return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'Sample answer.'}]}}],usageMetadata:usage});
+    };
+    const {app}=require('./src/server.ts'),server=app.listen(0,'127.0.0.1');
+    await require('node:events').once(server,'listening');
+    try {
+      const ask=body=>fetch('http://127.0.0.1:'+server.address().port+'/ai/chat',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      for(const [metadata,expected] of [
+        [{promptTokenCount:20,candidatesTokenCount:5,totalTokenCount:30,thoughtsTokenCount:5,privateValue:'fake-secret'},
+          {source:'provider',inputTokens:20,outputTokens:5,totalTokens:30}],
+        [{promptTokenCount:0,candidatesTokenCount:0,totalTokenCount:0},
+          {source:'provider',inputTokens:0,outputTokens:0,totalTokens:0}],
+        [undefined,undefined],[{},undefined],[{promptTokenCount:20,candidatesTokenCount:5},undefined],
+        [{promptTokenCount:20,candidatesTokenCount:5,totalTokenCount:'30'},undefined],
+        [{promptTokenCount:20,candidatesTokenCount:5,totalTokenCount:24},undefined]
+      ]){
+        usage=metadata;
+        const response=await ask({question:'What is the policy?',context:'Sample context'});
+        assert.equal(response.status,200);const body=await response.json();
+        assert.deepEqual(body.tokenUsage,expected);assert.equal(body.answer,'Sample answer.');
+        assert.equal(body.grounded,false);assert.deepEqual(body.citations,[]);
+        assert.ok(!JSON.stringify(body).includes('fake-secret'));
+      }
+      const before=calls;const absent=await ask({question:'What is the policy?'}).then(r=>r.json());
+      assert.equal(absent.tokenUsage,undefined);assert.equal(calls,before);
+    } finally {server.close();}
+    process.send({ok:true});
+    } catch(error) {process.send({ok:false,error:error.message});}})();
+  `,{AI_PROVIDER:'gemini',GEMINI_API_KEY:'fake-key',GEMINI_MODEL:'test-model'});
+});
+
+test('OpenAI SDK HTTP flow preserves actual usage and omits incomplete or absent counts',async()=>{
+  await isolated(`
+    (async()=>{try {
+    const assert=require('node:assert/strict'),localFetch=globalThis.fetch;let usage,calls=0;
+    globalThis.fetch=async(url,options)=>{
+      if(String(url).startsWith('http://127.0.0.1:'))return localFetch(url,options);
+      assert.equal(String(url),'https://api.openai.com/v1/chat/completions');calls++;
+      return Response.json({id:'fake-completion',object:'chat.completion',created:0,model:'fake-model',
+        choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:'Mock SDK answer.'}}],usage});
+    };
+    // Select the SDK's supported fetch shim before importing LangChain. Without
+    // this, its Node shim uses node-fetch rather than our mocked global transport.
+    require('openai/shims/web');
+    const {app}=require('./src/server.ts'),server=app.listen(0,'127.0.0.1');
+    await require('node:events').once(server,'listening');
+    try {
+      for(const [metadata,expected] of [
+        [{prompt_tokens:20,completion_tokens:5,total_tokens:25,privateValue:'fake-secret'},
+          {source:'provider',inputTokens:20,outputTokens:5,totalTokens:25}],
+        [undefined,undefined],[{prompt_tokens:20,completion_tokens:5},undefined]
+      ]){
+        usage=metadata;
+        const response=await fetch('http://127.0.0.1:'+server.address().port+'/ai/chat',{
+          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:'What is the policy?',context:'Sample context'})});
+        assert.equal(response.status,200);const body=await response.json();
+        assert.deepEqual(body.tokenUsage,expected);assert.equal(body.answer,'Mock SDK answer.');
+        assert.equal(body.grounded,false);assert.ok(!JSON.stringify(body).includes('fake-secret'));
+      }
+      assert.equal(calls,3);
+    } finally {server.close();}
+    process.send({ok:true});
+    } catch(error) {process.send({ok:false,error:error.message});}})();
+  `,{AI_PROVIDER:'openai',OPENAI_API_KEY:'fake-key'});
+});
+
 test('explicit Gemini uses native transport while OpenAI keeps its own SDK and credentials', async () => {
   await isolated(`
     const assert=require('node:assert/strict');
@@ -129,5 +202,6 @@ test('Gemini provider errors keep upstream secrets out of HTTP responses', async
     });
   `, {AI_PROVIDER:'gemini',GEMINI_API_KEY:'fake-gemini-key',GEMINI_MODEL:'test-model'});
 });
+
 
 

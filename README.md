@@ -14,6 +14,7 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 | Storage | Source records and briefing drafts persist through JPA in PostgreSQL | The current development schema uses Hibernate update; versioned migrations and backups remain production work |
 | Briefings | Create drafts from the dashboard and persist/list configurations with stable UUIDs, creation timestamps and bounded fields | No generated content, background scheduler or email delivery yet; `generatedAt` is null |
 | AI chat | Demo responses or OpenAI/Gemini generation through LangChain from supplied context | No retrieval, citation generation or faithfulness verification yet; provider availability/billing must be checked separately |
+| Token visibility | Validated provider-reported input, output and total counts beside a completed research answer, when available | Missing counts remain unknown; this is not remaining free quota, a bill or a persistent usage budget. See [token usage](docs/token-usage.md) |
 | Summarisation | Validated title input and an explicitly labelled deterministic demo (`mode: demo`, `contentSummarised: false`) | Does not fetch, summarise or index source content, even when an API key is configured; citations remain empty |
 | Quality checks | TypeScript builds, HTTP regression tests and Java tests in CI | Provider tests use mocks, not paid OpenAI calls |
 
@@ -259,6 +260,7 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
 

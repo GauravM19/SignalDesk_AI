@@ -1,6 +1,6 @@
 import { requestResearch } from './research-request.mjs';
 
-export const initialResearchState = { loading: false, answer: '', label: '', error: '', notice: '' };
+export const initialResearchState = { loading: false, answer: '', label: '', error: '', notice: '', tokenUsage: null };
 
 /** Own one browser request at a time and prevent late responses overwriting a newer run. */
 export function createResearchSession(onChange, request = (q, base, context, signal) => requestResearch(q, base, undefined, context, signal)) {
@@ -17,7 +17,7 @@ export function createResearchSession(onChange, request = (q, base, context, sig
       publish({ loading: true });
       try {
         const result = await request(question, baseUrl, context, active.signal);
-        if (id === generation && !disposed) publish({ answer: result.answer, label: result.label });
+        if (id === generation && !disposed) publish({ answer: result.answer, label: result.label, tokenUsage: result.tokenUsage ?? null });
       } catch (error) {
         if (id === generation && !disposed) publish({ error: error instanceof Error ? error.message : 'Research failed. Please try again.' });
       } finally {
@@ -39,3 +39,4 @@ export function createResearchSession(onChange, request = (q, base, context, sig
     }
   };
 }
+
