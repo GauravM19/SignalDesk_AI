@@ -1,4 +1,5 @@
 import { readTokenUsage } from './token-usage.mjs';
+import { readContextCitations } from './context-citations.mjs';
 
 // Render only local, reviewed guidance; never display an upstream error string.
 const providerGuidance = {
@@ -11,7 +12,7 @@ const providerGuidance = {
 };
 
 /** Shared request boundary: never turn transport failures into AI answers. */
-export async function requestResearch(question, baseUrl, fetcher = fetch, context = '', signal) {
+export async function requestResearch(question, baseUrl, fetcher = fetch, context = '', signal, citationMode = false) {
   const trimmed = question.trim();
   if (trimmed.length < 3 || trimmed.length > 500) {
     throw new Error('Enter a question between 3 and 500 characters.');
@@ -34,7 +35,7 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
     response = await fetcher(`${baseUrl.replace(/\/$/, '')}/ai/chat`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ question: trimmed, ...(cleanContext ? { context: cleanContext } : {}) }),
+      body: JSON.stringify({ question: trimmed, ...(cleanContext ? { context: cleanContext } : {}), ...(citationMode ? { citationMode: 'quotes' } : {}) }),
       signal: requestSignal
     });
   } catch (error) {
@@ -61,13 +62,23 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
   if (!data || typeof data.answer !== 'string' || !data.answer.trim()) {
     throw new Error('The AI service returned no answer. Please try again.');
   }
+  let citations;
+  if (citationMode && ['openai', 'gemini'].includes(data.mode) && data.status !== 'insufficient_evidence') {
+    citations = data.citationVerification === 'verbatim_only' && data.contextProvided === true
+      ? readContextCitations(data.citations, cleanContext) : null;
+    if (!citations?.length) throw new Error('The AI service returned invalid context citations. Try again or turn off quoted excerpts.');
+  }
   const label = data.mode === 'demo' ? 'Demo response — not evidence-backed'
+    : citationMode && data.status === 'insufficient_evidence' ? 'Insufficient evidence — no cited answer from this context'
     : data.status === 'insufficient_evidence' ? 'Insufficient evidence — source context is needed'
+    : citations?.length ? 'AI response — quotes matched; claim support unverified'
     : 'AI response — evidence has not been verified';
+  // A provider can consume/report tokens even when its cited answer abstains.
   const tokenUsage = ['openai', 'gemini'].includes(data.mode) && data.contextProvided === true
-    && data.status !== 'insufficient_evidence' ? readTokenUsage(data.tokenUsage) : null;
-  return { answer: data.answer.trim(), label, ...(tokenUsage ? { tokenUsage } : {}) };
+    ? readTokenUsage(data.tokenUsage) : null;
+  return { answer: data.answer.trim(), label, ...(tokenUsage ? { tokenUsage } : {}), ...(citations?.length ? { citations } : {}) };
 }
+
 
 
 

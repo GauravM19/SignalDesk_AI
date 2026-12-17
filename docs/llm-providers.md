@@ -86,8 +86,12 @@ Invoke-RestMethod -Uri "http://localhost:4000/ai/chat" -Method Post -ContentType
 ```
 
 A successful response has `mode: gemini` or `mode: openai`, `contextProvided: true`,
-`groundingStatus: unverified`, `grounded: false` and empty `citations`.
+`groundingStatus: unverified`, `grounded: false` and empty `citations` in default mode.
 Do not mistake a model-generated answer for evaluated faithfulness.
+
+The dashboard also offers opt-in [quoted context excerpts](context-citations.md).
+These check exact strings against supplied passage IDs, not the truth or semantic
+support of generated claims. No saved source content or URL is retrieved.
 
 When complete provider metadata is available, the response also includes
 `tokenUsage` with `source: provider`, `inputTokens`, `outputTokens` and
@@ -173,6 +177,7 @@ redirects. Non-2xx responses, network failures, blocked output, truncated output
 and missing final text use the safe categories above at the app boundary.
 There is no automatic fallback to a different provider or model, and the service
 never logs upstream response bodies. Keep `.env` untracked and never share keys.
+
 
 
 

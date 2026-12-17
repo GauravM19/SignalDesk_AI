@@ -17,7 +17,7 @@ test('research session prevents duplicate work and publishes pending then succes
   const first=session.run('Question','http://ai','Context');
   await session.run('Duplicate','http://ai');assert.equal(calls,1);assert.equal(states[0].loading,true);
   pending.resolve({answer:'Answer',label:'Unverified'});await first;
-  assert.deepEqual(states.at(-1),{loading:false,answer:'Answer',label:'Unverified',error:'',notice:'',tokenUsage:null});
+  assert.deepEqual(states.at(-1),{loading:false,answer:'Answer',label:'Unverified',error:'',notice:'',tokenUsage:null,citations:[]});
 });
 
 test('cancel aborts the browser request, keeps honest usage guidance and ignores its late answer', async () => {
@@ -85,4 +85,5 @@ test('token usage belongs to its answer and is cleared on a new run, error or ca
   pending.resolve({answer:'Late',label:'Old',tokenUsage:usage});await work;
   assert.equal(states.length,count);assert.equal(states.at(-1).tokenUsage,null);
 });
+
 

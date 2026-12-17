@@ -32,7 +32,7 @@ test('research passes through counts only for a live, context-bearing answer',as
     const result=await requestResearch('Question','http://ai',async()=>response({mode}),'Sample context');
     assert.deepEqual(result.tokenUsage,usage);assert.match(result.label,/not been verified/);
   }
-  for(const extra of [{mode:'demo'},{mode:'unknown'},{status:'insufficient_evidence'},
+  for(const extra of [{mode:'demo'},{mode:'unknown'},{status:'insufficient_evidence',contextProvided:false},
     {contextProvided:false},{tokenUsage:undefined},{tokenUsage:{...usage,totalTokens:'30'}}]) {
     const result=await requestResearch('Question','http://ai',async()=>response(extra));
     assert.equal(result.answer,'Two days.');assert.equal(result.tokenUsage,undefined);
@@ -57,3 +57,4 @@ test('both answer views use the shared usage display without putting secrets in 
     assert.doesNotMatch(source,/NEXT_PUBLIC_\w*API_KEY/);
   }
 });
+

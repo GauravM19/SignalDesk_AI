@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 16 December 2026. This is planned work, not a claim of implemented features.
+Updated 17 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -15,7 +15,9 @@ Prioritise complete, tested behaviours over commit-count targets.
    Source registration currently stores metadata only; never label it indexed.
 4. **Retrieval and citations:** persist content/chunks, implement retrieval and
    evidence-linked responses, then evaluate citation attribution/faithfulness.
-   Do not render invented citation cards just to close issue #2.
+   Opt-in exact quotes from caller-pasted context are now available, not source
+   URL retrieval or evaluated claim support. Issue #2 remains open; do not invent
+   source metadata or claim the retrieval work is complete.
 5. **Database lifecycle:** add versioned PostgreSQL migrations, real PostgreSQL
    integration checks and a documented backup/restore procedure. Existing restart
    tests use H2, not a verified production PostgreSQL deployment.
@@ -87,6 +89,7 @@ available, through both Gemini and OpenAI adapters. The UI clears old counts on
 new requests/cancellation and explains unavailable metadata rather than inventing
 zero. See [token usage](token-usage.md). Persistent budgets, identity, real source
 ingestion/retrieval and public deployment acceptance remain unfinished.
+
 
 
 

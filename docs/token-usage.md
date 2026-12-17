@@ -34,7 +34,9 @@ Provider token definitions differ. Do not use input plus output to overwrite a
 larger reported total, infer hidden counts, or compare these fields as identical
 cross-provider billing units. Existing rate/concurrency limits remain in force;
 identity, persistent workspace budgets and usage history are still backlog items.
-Answer grounding remains unverified and citations remain empty.
+Answer grounding remains unverified. Default citations remain empty; optional
+[quoted excerpts](context-citations.md) validate text matches only. A model-generated
+citation abstention can still consume tokens and display reported usage.
 
 ## Local acceptance
 
@@ -53,3 +55,4 @@ account usage, live browser accessibility, or available free-tier allowance.
 
 - [Gemini GenerateContent usage metadata](https://ai.google.dev/api/generate-content)
 - [LangChain message usage metadata](https://docs.langchain.com/oss/javascript/langchain/messages)
+

@@ -13,7 +13,7 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 | Source API | Create, list, look up and delete RSS source records with HTTP integration tests | URLs are stored as metadata; content is not fetched or indexed |
 | Storage | Source records and briefing drafts persist through JPA in PostgreSQL | The current development schema uses Hibernate update; versioned migrations and backups remain production work |
 | Briefings | Create drafts from the dashboard and persist/list configurations with stable UUIDs, creation timestamps and bounded fields | No generated content, background scheduler or email delivery yet; `generatedAt` is null |
-| AI chat | Demo responses or OpenAI/Gemini generation through LangChain from supplied context | No retrieval, citation generation or faithfulness verification yet; provider availability/billing must be checked separately |
+| AI chat | Demo responses or OpenAI/Gemini generation from supplied context, with opt-in validated quoted excerpts | No automatic saved-source retrieval or claim-faithfulness verification; see [context citations](docs/context-citations.md). Provider availability/billing must be checked separately |
 | Token visibility | Validated provider-reported input, output and total counts beside a completed research answer, when available | Missing counts remain unknown; this is not remaining free quota, a bill or a persistent usage budget. See [token usage](docs/token-usage.md) |
 | Summarisation | Validated title input and an explicitly labelled deterministic demo (`mode: demo`, `contentSummarised: false`) | Does not fetch, summarise or index source content, even when an API key is configured; citations remain empty |
 | Quality checks | TypeScript builds, HTTP regression tests and Java tests in CI | Provider tests use mocks, not paid OpenAI calls |
@@ -158,7 +158,9 @@ waiting in the browser; it does not guarantee upstream work or quota use stops.
   the model is not invoked.
 - Successful model response: `groundingStatus: "unverified"`, `grounded: false`,
   `contextProvided: true`, `mode: "openai"` or `"gemini"`. Supplying context does not prove faithfulness.
-- `citations` is currently empty; do not interpret it as a citation verification result.
+- `citations` remains empty in default mode. Optional `citationMode: "quotes"`
+  returns exact-match excerpts from submitted context, not source URL citations
+  or evaluated claim support. `grounded` stays false.
 - Questions must contain 3–500 characters; context is limited to 12,000 characters.
 - Invalid JSON returns 400, oversized JSON returns 413, unsupported encoding returns 415,
   and provider failures return safe error categories: 502 for access/request/output
@@ -260,6 +262,7 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
 

@@ -10,6 +10,7 @@ import { publicProviderFailure } from './provider-error.js';
 import { createProviderGate, readAiConcurrency } from './provider-gate.js';
 import { privateAiResponse, requireAiJson } from './http-boundary.js';
 import { researchTokenUsage } from './token-usage.js';
+import { citationInstruction, contextPassages, verifyContextCitations } from './context-citations.js';
 
 // Invalid explicit configuration fails at startup; never silently switch providers.
 const provider = readProviderConfig(process.env);
@@ -31,7 +32,8 @@ const port = Number(process.env.PORT || 4000);
 
 export const ChatRequest = z.object({
   question: z.string().trim().min(3, 'Question must contain at least 3 characters.').max(500, 'Question is too long.'),
-  context: z.string().trim().max(12000, 'Context is too large.').optional()
+  context: z.string().trim().max(12000, 'Context is too large.').optional(),
+  citationMode: z.literal('quotes').optional()
 }).strict('Unexpected request fields are not supported.');
 
 export const SummariseRequest = z.object({
@@ -50,7 +52,7 @@ app.post('/ai/chat', async (req, res) => {
   const parsed = ChatRequest.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  const { question, context } = parsed.data;
+  const { question, context, citationMode } = parsed.data;
   if (provider.provider === 'demo') {
     return res.json({ answer: demoAnswer(question), citations: [], grounded: false, mode: 'demo' });
   }
@@ -75,9 +77,10 @@ app.post('/ai/chat', async (req, res) => {
   }
   try {
     const model = createResearchModel(provider);
+    const passages = citationMode === 'quotes' ? contextPassages(context) : [];
     const response = await model.invoke([
-      new SystemMessage('You are SignalDesk, a precise research assistant. Answer only from the supplied context. If evidence is missing, say so. Keep the answer concise.'),
-      new HumanMessage(`Question: ${question}\nContext:\n${context}`)
+      new SystemMessage(citationMode === 'quotes' ? citationInstruction : 'You are SignalDesk, a precise research assistant. Answer only from the supplied context. If evidence is missing, say so. Keep the answer concise.'),
+      new HumanMessage(citationMode === 'quotes' ? JSON.stringify({ question, passages }) : `Question: ${question}\nContext:\n${context}`)
     ]);
     const answer = typeof response.content === 'string'
       ? response.content.trim()
@@ -87,11 +90,12 @@ app.post('/ai/chat', async (req, res) => {
         .trim();
     if (!answer) throw new Error('Provider returned no text');
     const tokenUsage = researchTokenUsage(response, provider.provider);
+    const result = citationMode === 'quotes' ? verifyContextCitations(answer, passages) : { answer, citations: [] };
 
     // Supplying context does not prove that every generated claim is supported.
     // Keep grounding unverified until citation/claim checks are implemented.
     return res.json({
-      answer, citations: [], grounded: false, groundingStatus: 'unverified',
+      ...result, grounded: false, groundingStatus: 'unverified',
       contextProvided: true, mode: provider.provider,
       ...(tokenUsage ? { tokenUsage } : {})
     });
@@ -161,6 +165,7 @@ if (process.env.NODE_ENV !== 'test') {
   const server = app.listen(port, () => console.log(`SignalDesk AI listening on ${port}`));
   installShutdown(server);
 }
+
 
 
 

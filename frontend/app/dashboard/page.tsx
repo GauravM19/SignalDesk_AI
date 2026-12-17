@@ -6,6 +6,7 @@ import WorkspaceNavigation from '../components/WorkspaceNavigation';
 import SearchableSourceList from '../components/SearchableSourceList';
 import CopyAnswer from '../components/CopyAnswer';
 import { ResearchUsage } from '../components/ResearchUsage.mjs';
+import { ContextCitations } from '../components/ContextCitations.mjs';
 import { WorkspaceStatus } from '../components/WorkspaceStatus.mjs';
 import { canStartWorkspaceWrite } from '../lib/workspace-write.mjs';
 import { saveBriefing } from '../lib/briefing-request.mjs';
@@ -45,6 +46,7 @@ export default function Dashboard() {
   const workspaceSession = useRef<WorkspaceSession | null>(null);
   const [question, setQuestion] = useState('');
   const [context, setContext] = useState('');
+  const [citationMode, setCitationMode] = useState(false);
   const research = useResearch();
   const { answer, error: researchError, label: answerLabel, loading: researching } = research;
   const workspaceWriteBlocked = !canStartWorkspaceWrite({
@@ -148,7 +150,7 @@ export default function Dashboard() {
 
   async function askResearch(e: FormEvent) {
     e.preventDefault();
-    await research.run(question, AI, context);
+    await research.run(question, AI, context, citationMode);
   }
 
   return <main className="workspace">
@@ -186,15 +188,16 @@ export default function Dashboard() {
           <div id="sources" className="panel"><div className="panel-head"><div><div className="panel-label">SOURCE LIBRARY</div><h2 id="sources-title" tabIndex={-1}>Saved sources</h2></div><span className="count" aria-label={`${sources.length} saved sources`}>{sources.length}</span></div><SearchableSourceList sources={sources} pendingRemovalId={pendingRemovalId} busy={savingSource || savingBriefing || removingSource || refreshing} onRequestRemoval={source => { setPendingRemovalId(source.id); setSourceError(''); setSourceSuccess(''); }} onConfirmRemoval={removeSource} onCancelRemoval={() => { const id = pendingRemovalId; setPendingRemovalId(''); requestAnimationFrame(() => document.getElementById(`remove-source-${id}`)?.focus()); }} /><form className="add-source" onSubmit={addSource} aria-label="Save a source" aria-busy={savingSource}><label className="form-label" htmlFor="source-name">Source name</label><input id="source-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Technology news" required maxLength={255} disabled={workspaceWriteBlocked} /><label className="form-label" htmlFor="source-url">RSS feed URL</label><input id="source-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.org/feed.xml" aria-describedby="source-url-help" required maxLength={1000} disabled={workspaceWriteBlocked} /><p className="field-help" id="source-url-help">Use an HTTP or HTTPS feed URL without login details. Saving stores metadata only. Load the workspace before saving.</p><button type="submit" disabled={workspaceWriteBlocked}>{savingSource ? 'Saving…' : 'Save source'}</button></form>{savingSource && <p role="status">Saving source metadata…</p>}{sourceSuccess && <p className="form-message" role="status">{sourceSuccess}</p>}{sourceError && <p className="research-error" role="alert">{sourceError}</p>}{message && <p className="form-message" role="status" aria-live="polite">{message}</p>}</div>
         </div>
         <div id="chat" className="chat-banner"><div><span className="chat-spark" aria-hidden="true">✦</span><strong>Ask SignalDesk</strong><p>Optionally paste source context below. It is caller-supplied text, not retrieved or citation-verified evidence.</p></div><form className="workspace-chat" onSubmit={askResearch} aria-label="Research question" aria-busy={researching}><label className="sr-only" htmlFor="research-question">Research question</label><input id="research-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a research question..." required minLength={3} maxLength={500} disabled={researching} /><button type="submit" disabled={researching}>{researching ? 'Researching…' : 'Run research'}</button></form></div>
-        <details className="context-editor"><summary>Optional source context</summary><label className="form-label" htmlFor="research-context">Paste text to use with your question</label><textarea id="research-context" value={context} onChange={event => setContext(event.target.value)} maxLength={12000} disabled={researching} aria-describedby="research-context-help" /><p id="research-context-help" className="field-help">{context.length}/12,000 characters. This text is sent to the AI service; do not paste secrets or personal data. With a configured model key, it may be sent to the model provider. No key means demo mode.</p></details>
+        <details className="context-editor"><summary>Optional source context</summary><label className="form-label" htmlFor="research-context">Paste text to use with your question</label><textarea id="research-context" value={context} onChange={event => setContext(event.target.value)} maxLength={12000} disabled={researching} aria-describedby="research-context-help" /><p id="research-context-help" className="field-help">{context.length}/12,000 characters. This text is sent to the AI service; do not paste secrets or personal data. With a configured model key, it may be sent to the model provider. No key means demo mode.</p><label className="citation-option" htmlFor="require-context-quotes"><input id="require-context-quotes" type="checkbox" checked={citationMode} onChange={event => setCitationMode(event.target.checked)} disabled={researching || !context.trim()} aria-describedby="context-quotes-help" />Require exact quoted excerpts</label><p id="context-quotes-help" className="field-help">Optional: validate passage IDs and verbatim quotes from this text. Claim support is not verified. Uses the same model request, not a separate verification call; token usage may differ.</p></details>
         {researching && <div className="research-pending"><p role="status">Waiting for the AI service…</p><button className="research-cancel" type="button" onClick={() => { research.cancel(); requestAnimationFrame(() => document.getElementById('research-question')?.focus()); }} aria-label="Cancel research request">Cancel research</button></div>}{research.notice && <p role="status">{research.notice}</p>}
         {researchError && <p className="research-error" role="alert">{researchError}</p>}
-        {answer && <div className="research-result" role="status" aria-live="polite"><div className="panel-label">{answerLabel}</div><p>{answer}</p><ResearchUsage usage={research.tokenUsage} /><CopyAnswer key={`${answerLabel}:${answer}`} answer={answer} label={answerLabel} /></div>}
+        {answer && <div className="research-result" role="status" aria-live="polite"><div className="panel-label">{answerLabel}</div><p>{answer}</p><ContextCitations citations={research.citations} /><ResearchUsage usage={research.tokenUsage} /><CopyAnswer key={`${answerLabel}:${answer}`} answer={answer} label={answerLabel} /></div>}
       </section>
     </div>
     <SiteFooter />
   </main>;
 }
+
 
 
 

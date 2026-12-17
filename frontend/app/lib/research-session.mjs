@@ -1,23 +1,23 @@
 import { requestResearch } from './research-request.mjs';
 
-export const initialResearchState = { loading: false, answer: '', label: '', error: '', notice: '', tokenUsage: null };
+export const initialResearchState = { loading: false, answer: '', label: '', error: '', notice: '', tokenUsage: null, citations: [] };
 
 /** Own one browser request at a time and prevent late responses overwriting a newer run. */
-export function createResearchSession(onChange, request = (q, base, context, signal) => requestResearch(q, base, undefined, context, signal)) {
+export function createResearchSession(onChange, request = (q, base, context, signal, citationMode) => requestResearch(q, base, undefined, context, signal, citationMode)) {
   let controller = null;
   let generation = 0;
   let disposed = false;
   const publish = state => { if (!disposed) onChange({ ...initialResearchState, ...state }); };
   return {
-    async run(question, baseUrl, context = '') {
+    async run(question, baseUrl, context = '', citationMode = false) {
       if (disposed || controller) return;
       const active = new AbortController();
       controller = active;
       const id = ++generation;
       publish({ loading: true });
       try {
-        const result = await request(question, baseUrl, context, active.signal);
-        if (id === generation && !disposed) publish({ answer: result.answer, label: result.label, tokenUsage: result.tokenUsage ?? null });
+        const result = await request(question, baseUrl, context, active.signal, citationMode);
+        if (id === generation && !disposed) publish({ answer: result.answer, label: result.label, tokenUsage: result.tokenUsage ?? null, citations: result.citations ?? [] });
       } catch (error) {
         if (id === generation && !disposed) publish({ error: error instanceof Error ? error.message : 'Research failed. Please try again.' });
       } finally {
@@ -39,4 +39,5 @@ export function createResearchSession(onChange, request = (q, base, context, sig
     }
   };
 }
+
 
