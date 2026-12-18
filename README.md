@@ -10,7 +10,7 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 | Area | Implemented | Important limitation |
 | --- | --- | --- |
 | Web interface | Landing page, dashboard, source creation/removal with confirmation, refresh, research form and recovery pages | Counts reflect loaded API records; evidence coverage is explicitly unmeasured. Final browser/mobile acceptance checks remain pending |
-| Source API | Create, list, look up and delete RSS source records with HTTP integration tests | URLs are stored as metadata; content is not fetched or indexed |
+| Source API | Create/list/delete source metadata and persist versioned, user-supplied text with HTTP tests | URLs are not fetched or indexed. Saved text is manual input, not verified URL content; see [source text storage](docs/source-text-storage.md) |
 | Storage | Source records and briefing drafts persist through JPA in PostgreSQL | The current development schema uses Hibernate update; versioned migrations and backups remain production work |
 | Briefings | Create drafts from the dashboard and persist/list configurations with stable UUIDs, creation timestamps and bounded fields | No generated content, background scheduler or email delivery yet; `generatedAt` is null |
 | AI chat | Demo responses or OpenAI/Gemini generation from supplied context, with opt-in validated quoted excerpts | No automatic saved-source retrieval or claim-faithfulness verification; see [context citations](docs/context-citations.md). Provider availability/billing must be checked separately |
@@ -262,6 +262,7 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
 

@@ -1,0 +1,45 @@
+# Saved, user-supplied source text
+
+Source metadata can now have one saved plain-text record, up to 12,000 characters.
+The record is stored through JPA alongside the existing database, not in process
+memory. It is **USER_SUPPLIED**, not fetched RSS content, indexed evidence or
+verified text from the source URL. No outbound URL request is made by these APIs.
+
+## API contract
+
+Replace `{id}` with an actual source UUID from `/api/sources`.
+
+| Method | Endpoint | Request | Success |
+| --- | --- | --- | --- |
+| GET | `/api/sources/{id}/text` | None | Saved text, sourceId, version, updatedAt and origin |
+| POST | `/api/sources/{id}/text` | `{ "text": "Non-sensitive sample policy text." }` | 201; creates only if absent |
+| PUT | `/api/sources/{id}/text` | `{ "text": "Replacement text.", "expectedVersion": 0 }` | Updated record and incremented version |
+| DELETE | `/api/sources/{id}/text?expectedVersion=0` | None | 204; clears text, preserves source metadata |
+
+Read the current version before replacing or clearing. Duplicate creates and
+stale versions return 409, never an automatic overwrite. Unknown sources or
+missing text return 404; malformed IDs, blank/oversized text and invalid versions
+are rejected. Concurrent writes also use JPA optimistic locking. Do not blindly
+retry writes after a network failure: a request may already have committed.
+
+Source list/detail responses remain metadata-only and do not include saved text.
+Source API responses use `Cache-Control: no-store`. Removing a source removes
+its saved text in the same application transaction, rather than leaving an orphan.
+
+## Storage and verification
+
+The `source_texts` table has a source foreign key, bounded content, version and
+update timestamp. Existing sources are not populated with invented text. The
+current application still uses Hibernate schema update, not versioned migrations.
+Back up real data and review schema changes before any production use.
+
+HTTP tests cover create/read/replace/clear, 409 conflicts, validation, metadata
+non-disclosure, no-store headers and source deletion. A file-backed H2 restart
+test checks stable content, source identity, version and timestamp. This is not
+a real PostgreSQL migration, backup or integration verification.
+
+This local prototype still has no authenticated workspace ownership. Keep its
+loopback bindings, use only non-sensitive text and do not publish it as a shared
+knowledge store. Authentication and per-workspace authorisation are required
+before public access or multi-tenant retrieval. Saved text is not automatically
+supplied to the LLM by this storage API alone.

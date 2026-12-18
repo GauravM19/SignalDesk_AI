@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 17 December 2026. This is planned work, not a claim of implemented features.
+Updated 18 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -12,7 +12,9 @@ Prioritise complete, tested behaviours over commit-count targets.
    Keep backend services private; CORS and per-process IP throttling are not identity.
 3. **Source ingestion:** implement authorised, SSRF-safe RSS fetching with strict
    redirect/address rules, time/size bounds and honest per-source sync states.
-   Source registration currently stores metadata only; never label it indexed.
+   Source registration stores metadata. A separate versioned API can now store
+   user-supplied text; it does not fetch the feed URL or establish content provenance.
+   Never label manually saved text as indexed or synchronised RSS content.
 4. **Retrieval and citations:** persist content/chunks, implement retrieval and
    evidence-linked responses, then evaluate citation attribution/faithfulness.
    Opt-in exact quotes from caller-pasted context are now available, not source
@@ -89,6 +91,7 @@ available, through both Gemini and OpenAI adapters. The UI clears old counts on
 new requests/cancellation and explains unavailable metadata rather than inventing
 zero. See [token usage](token-usage.md). Persistent budgets, identity, real source
 ingestion/retrieval and public deployment acceptance remain unfinished.
+
 
 
 

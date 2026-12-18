@@ -10,14 +10,17 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.transaction.annotation.Transactional;
 
 @RestController
 @RequestMapping("/api/sources")
 public class SourceController {
   private final SourceRepository repo;
+  private final SourceTextRepository texts;
 
-  public SourceController(SourceRepository repo) {
+  public SourceController(SourceRepository repo, SourceTextRepository texts) {
     this.repo = repo;
+    this.texts = texts;
   }
 
   @GetMapping
@@ -50,10 +53,13 @@ public class SourceController {
 
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Transactional
   public void delete(@PathVariable UUID id) {
     if (!repo.existsById(id)) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Source not found");
     }
+    texts.findById(id).ifPresent(texts::delete);
+    texts.flush();
     repo.deleteById(id);
   }
 
@@ -65,4 +71,5 @@ public class SourceController {
     String url
   ) {}
 }
+
 
