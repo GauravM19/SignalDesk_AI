@@ -26,6 +26,24 @@ Source list/detail responses remain metadata-only and do not include saved text.
 Source API responses use `Cache-Control: no-store`. Removing a source removes
 its saved text in the same application transaction, rather than leaving an orphan.
 
+## Dashboard workflow
+
+1. Load the workspace and save source metadata if needed.
+2. In **Saved source text**, choose the source and explicitly load its current text.
+3. Enter non-sensitive text and create or replace it. Replacements use the loaded
+   version; conflicts require a reload, not a blind retry.
+4. **Use saved text in research** copies the saved version into research context
+   and enables quoted excerpts. It does not submit a question or call the LLM.
+   Different existing research context must be cleared deliberately first.
+5. Review the context, then submit a research question when ready.
+
+Unsaved edits block switching sources. Reload preserves a dirty draft alongside
+the latest saved version for comparison; discard is an explicit local action.
+Clearing requires confirmation and preserves source metadata. Workspace refreshes
+and other writes are blocked while a text operation runs. Reads are cancelled on
+navigation; writes can already have committed and are never automatically retried.
+Drafts are not saved in browser storage: leaving the page can lose unsaved edits.
+
 ## Storage and verification
 
 The `source_texts` table has a source foreign key, bounded content, version and
@@ -42,4 +60,7 @@ This local prototype still has no authenticated workspace ownership. Keep its
 loopback bindings, use only non-sensitive text and do not publish it as a shared
 knowledge store. Authentication and per-workspace authorisation are required
 before public access or multi-tenant retrieval. Saved text is not automatically
-supplied to the LLM by this storage API alone.
+supplied to the LLM by this storage API alone. Frontend request tests cover strict
+record validation, versioned writes, conflicts, uncertain outcomes and draft
+reconciliation. A production build and static integration checks do not substitute
+for live browser keyboard, viewport or PostgreSQL acceptance tests.

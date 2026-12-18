@@ -13,7 +13,8 @@ Prioritise complete, tested behaviours over commit-count targets.
 3. **Source ingestion:** implement authorised, SSRF-safe RSS fetching with strict
    redirect/address rules, time/size bounds and honest per-source sync states.
    Source registration stores metadata. A separate versioned API can now store
-   user-supplied text; it does not fetch the feed URL or establish content provenance.
+   user-supplied text; the dashboard can load/edit it and explicitly copy a saved
+   version into research context. It does not fetch the feed URL or establish content provenance.
    Never label manually saved text as indexed or synchronised RSS content.
 4. **Retrieval and citations:** persist content/chunks, implement retrieval and
    evidence-linked responses, then evaluate citation attribution/faithfulness.
