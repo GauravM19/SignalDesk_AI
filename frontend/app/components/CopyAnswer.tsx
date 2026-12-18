@@ -1,9 +1,10 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { copyAnswer } from '../lib/copy-answer.mjs';
+import { copyAnswer, formatResearchCopy } from '../lib/copy-answer.mjs';
+import type { ContextCitation } from '../lib/context-citations.mjs';
 
-export default function CopyAnswer({ answer, label }: { answer: string; label: string }) {
+export default function CopyAnswer({ answer, label, citations = [] }: { answer: string; label: string; citations?: ContextCitation[] }) {
   const [copying, setCopying] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -14,8 +15,8 @@ export default function CopyAnswer({ answer, label }: { answer: string; label: s
     setCopying(true); setMessage(''); setError('');
     try {
       const write = navigator.clipboard?.writeText?.bind(navigator.clipboard);
-      await copyAnswer(`${label}\n\n${answer}`, write);
-      setMessage('Answer and evidence-status label copied.');
+      await copyAnswer(formatResearchCopy(answer, label, citations), write);
+      setMessage(citations.length ? 'Answer, evidence-status label and quoted excerpts copied.' : 'Answer and evidence-status label copied.');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not copy. Please copy the answer manually.');
     } finally { inFlight.current = false; setCopying(false); }
@@ -26,3 +27,4 @@ export default function CopyAnswer({ answer, label }: { answer: string; label: s
     {error && <p role="alert">{error}</p>}
   </div>;
 }
+

@@ -56,6 +56,15 @@ title, URL, retrieval score or grounded badge is invented.
 
 ## Verification and remaining gates
 
+**Copy answer** now exports the displayed answer together with its evidence-status
+label, passage IDs, exact quoted excerpts and the claim-support disclaimer. Plain
+answers retain the existing answer-and-label format. This is a plain-text clipboard
+action, not an automatic download or AI call. Only ID and quote fields are exported;
+extra reference metadata is ignored rather than inventing source links. Malformed
+references stop copying instead of silently dropping citations. Clipboard denial
+still offers manual copying. Review the text before sharing: source excerpts may
+contain information you supplied and are not verified claims.
+
 Unit and mocked HTTP tests cover both provider paths, passage construction,
 Unicode, exact matching, malformed/forged references, abstention, legacy requests,
 client revalidation, escaped rendering and cancellation/stale-state behaviour.
@@ -66,3 +75,4 @@ Before calling this production RAG, implement authenticated source ingestion,
 stored content/provenance, authorised retrieval, real source-linked references and
 held-out claim-support evaluation. Keyboard, viewport and live provider acceptance
 remain separate checks, not established by CSS contracts or mocked responses.
+
