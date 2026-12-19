@@ -45,4 +45,21 @@ class BriefingRestartTest {
       assertNull(restored.getGeneratedAt());
     }
   }
+
+  @Test void deletedDraftDoesNotReappearAfterApplicationRestart() {
+    UUID removed,kept;
+    try(var app=start()) {
+      var repository=app.getBean(BriefingRepository.class);
+      removed=repository.saveAndFlush(new Briefing("Remove","Topic","08:00")).getId();
+      kept=repository.saveAndFlush(new Briefing("Keep","Topic","09:00")).getId();
+      app.getBean(BriefingController.class).removeDraft(removed);
+      assertFalse(repository.existsById(removed));
+    }
+    try(var app=start()) {
+      var repository=app.getBean(BriefingRepository.class);
+      assertFalse(repository.existsById(removed));assertTrue(repository.existsById(kept));
+      assertEquals(1,repository.count());
+    }
+  }
 }
+

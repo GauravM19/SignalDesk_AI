@@ -7,6 +7,9 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.util.UUID;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/briefings")
@@ -29,6 +32,17 @@ public class BriefingController {
     return repository.save(new Briefing(request.title().trim(), request.topic().trim(), request.time()));
   }
 
+  @DeleteMapping("/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Transactional
+  public void removeDraft(@PathVariable UUID id) {
+    // The status condition and removal are one database statement, not a
+    // read-then-delete race that could remove a future generated record.
+    if (repository.deleteDraftById(id) == 0) {
+      throw new ResponseStatusException(repository.existsById(id) ? HttpStatus.CONFLICT : HttpStatus.NOT_FOUND);
+    }
+  }
+
   public record CreateBriefing(
     @NotBlank(message = "title is required") @Size(max = 200) String title,
     @NotBlank(message = "topic is required") @Size(max = 200) String topic,
@@ -36,4 +50,5 @@ public class BriefingController {
     @Pattern(regexp = "^([01]\\d|2[0-3]):[0-5]\\d$", message = "time must use HH:mm format") String time
   ) {}
 }
+
 

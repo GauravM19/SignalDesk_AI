@@ -30,6 +30,9 @@ Prioritise complete, tested behaviours over commit-count targets.
 6. **Briefing workflow:** generate from actual retrieved evidence, persist the
    generation result and provenance, then implement scheduling/delivery. Current
    records are saved draft configurations, not scheduled or delivered briefings.
+   Confirmed draft-only deletion now supports cleanup; it is not cancellation of
+   a delivery. Authenticated ownership and an editable/versioned draft lifecycle
+   remain future work.
 7. **Deployment acceptance:** host secrets, browser viewport/keyboard tests and
    deployment smoke checks. Build-time frontend origins and standalone artifact
    startup are now tested locally. Docker image/runtime checks remain separate. Do not
