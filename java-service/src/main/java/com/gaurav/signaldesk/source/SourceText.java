@@ -15,6 +15,8 @@ public class SourceText {
   public SourceText(Source source,String text){this.source=source;replace(text);}
   public void replace(String text){this.content=text;this.updatedAt=Instant.now().truncatedTo(ChronoUnit.MICROS);}
   public UUID getId(){return id;} public String getContent(){return content;}
+  public Source getSource(){return source;}
   public Long getVersion(){return version;} public Instant getUpdatedAt(){return updatedAt;}
 }
+
 

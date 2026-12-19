@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 18 December 2026. This is planned work, not a claim of implemented features.
+Updated 19 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -18,6 +18,9 @@ Prioritise complete, tested behaviours over commit-count targets.
    Never label manually saved text as indexed or synchronised RSS content.
 4. **Retrieval and citations:** persist content/chunks, implement retrieval and
    evidence-linked responses, then evaluate citation attribution/faithfulness.
+   Literal phrase lookup over manually saved text is now available with bounded
+   excerpts and an explicit research handoff; see [saved-text search](saved-text-search.md).
+   It is not semantic retrieval, feed ingestion or externally verified provenance.
    Opt-in exact quotes from caller-pasted context are now available, not source
    URL retrieval or evaluated claim support. Issue #2 remains open; do not invent
    source metadata or claim the retrieval work is complete.
@@ -92,6 +95,7 @@ available, through both Gemini and OpenAI adapters. The UI clears old counts on
 new requests/cancellation and explains unavailable metadata rather than inventing
 zero. See [token usage](token-usage.md). Persistent budgets, identity, real source
 ingestion/retrieval and public deployment acceptance remain unfinished.
+
 
 
 

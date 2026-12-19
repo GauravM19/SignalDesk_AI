@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {searchSavedText} from '../app/lib/source-text-search.mjs';
+const id='73da3ca2-38d3-433e-85c5-a1ede7528df3';
+const match={sourceId:id,name:'Support policy',excerpt:'Support responds within two working days.',version:2,updatedAt:'2026-12-19T15:00:00Z',origin:'USER_SUPPLIED'};
+const result=()=>({query:'support',matches:[{...match}],hasMore:false,mode:'SAVED_TEXT_PHRASE'});
+test('saved-text search validates a literal phrase before touching the network',async()=>{
+  for(const query of [null,23,'','a',' a ','x'.repeat(101)])await assert.rejects(searchSavedText(query,'http://api',()=>assert.fail('no request')),/between 2 and 100/);
+});
+test('search sends one no-store bounded JSON read, preserving punctuation and projecting known fields',async()=>{
+  let count=0;
+  const response=await searchSavedText(' support ','http://api/',async(url,options)=>{
+    count++;assert.equal(url,'http://api/api/sources/text-search');assert.equal(options.method,'POST');
+    assert.equal(options.cache,'no-store');assert.equal(options.headers['Content-Type'],'application/json');
+    assert.deepEqual(JSON.parse(options.body),{query:'support'});assert.ok(options.signal instanceof AbortSignal);
+    return new Response(JSON.stringify({...result(),matches:[{...match,url:'https://untrusted.invalid',text:'Full document must not be forwarded'}]}));
+  });
+  assert.equal(count,1);assert.deepEqual(response,{query:'support',matches:[match],hasMore:false});
+  await searchSavedText("%_!' OR 1=1 --",'http://api',async(url,options)=>{
+    const query=JSON.parse(options.body).query;assert.equal(query,"%_!' OR 1=1 --");
+    return new Response(JSON.stringify({query,matches:[],hasMore:false,mode:'SAVED_TEXT_PHRASE'}));
+  });
+});
+test('empty and limited snapshots stay honest instead of fabricating total counts',async()=>{
+  const empty=await searchSavedText('support','',async()=>new Response(JSON.stringify({...result(),matches:[]})));
+  assert.deepEqual(empty.matches,[]);assert.equal(empty.hasMore,false);
+  const matches=Array.from({length:10},(_,i)=>({...match,sourceId:`73da3ca2-38d3-433e-85c5-a1ede7528df${i}`}));
+  const limited=await searchSavedText('support','',async()=>new Response(JSON.stringify({...result(),matches,hasMore:true})));
+  assert.equal(limited.matches.length,10);assert.equal(limited.hasMore,true);assert.equal(limited.total,undefined);
+});
+test('wrong queries, forged provenance and malformed or duplicate matches reject the entire snapshot',async()=>{
+  const bad=[{...result(),query:'other'},{...result(),mode:'WEB_RETRIEVAL'},{...result(),hasMore:'false'},
+    {...result(),matches:{}},{...result(),matches:[match,match]}, {...result(),hasMore:true}];
+  for(const change of [{sourceId:'invalid'},{name:''},{excerpt:'x'.repeat(401)},{version:-1},{version:1.2},{updatedAt:'invalid'},{origin:'FETCHED'},null])
+    bad.push({...result(),matches:[change===null?null:{...match,...change}]});
+  for(const value of bad)await assert.rejects(searchSavedText('support','',async()=>new Response(JSON.stringify(value))),/Could not load/);
+});
+test('failures and malformed success bodies stay generic and do not retry or leak server content',async()=>{
+  for(const status of [400,403,404,409,500]){
+    let calls=0;await assert.rejects(searchSavedText('support','',async()=>{calls++;return new Response('private database details',{status});}),error=>{
+      assert.doesNotMatch(error.message,/private|database details/);return true;
+    });assert.equal(calls,1);
+  }
+  await assert.rejects(searchSavedText('support','',async()=>new Response('{bad')),/Could not load/);
+  await assert.rejects(searchSavedText('support','',async()=>{throw Error('secret transport');}),/Could not load/);
+});
+test('caller cancellation prevents initial and late body results',async()=>{
+  const before=new AbortController();before.abort();
+  await assert.rejects(searchSavedText('support','',()=>assert.fail('no request'),before.signal),/cancelled/);
+  const later=new AbortController();
+  await assert.rejects(searchSavedText('support','',async()=>({status:200,json:async()=>{later.abort();return result();}}),later.signal),/cancelled/);
+});
+test('search UI is explicitly submitted, escaped, labelled and separate from LLM invocation',()=>{
+  const ui=readFileSync(new URL('../app/components/SavedTextSearch.tsx',import.meta.url),'utf8');
+  const dashboard=readFileSync(new URL('../app/dashboard/page.tsx',import.meta.url),'utf8');
+  assert.match(ui,/onSubmit=\{search\}/);assert.match(ui,/active\.current===controller/);assert.match(ui,/active\.current\?\.abort\(\)/);
+  assert.match(ui,/<blockquote>\{row\.excerpt\}<\/blockquote>/);assert.match(ui,/Snapshot only/);assert.match(ui,/User-supplied/);
+  assert.match(ui,/Use excerpt in research/);assert.match(dashboard,/<SavedTextSearch[^>]*onUse=\{useTextInResearch\}/);
+  assert.doesNotMatch(ui,/dangerouslySetInnerHTML|research\.run|\/ai\/chat|localStorage/);
+});
