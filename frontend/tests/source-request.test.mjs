@@ -47,9 +47,10 @@ test('source save treats network failure as uncertain and does not retry a POST'
 });
 
 test('source save rejects unreadable and incomplete successful responses', async () => {
-  await assert.rejects(saveSource('News', source.url, 'http://api', async () => new Response('invalid')), /unreadable/);
+  await assert.rejects(saveSource('News', source.url, 'http://api', async () => new Response('invalid', {status:201})), /unreadable/);
   for (const data of [null, {}, { ...source, id: '' }, { ...source, status: null }]) {
-    await assert.rejects(saveSource('News', source.url, 'http://api', async () => Response.json(data)), /incomplete/);
+    await assert.rejects(saveSource('News', source.url, 'http://api', async () => Response.json(data, {status:201})), /incomplete/);
   }
 });
+
 

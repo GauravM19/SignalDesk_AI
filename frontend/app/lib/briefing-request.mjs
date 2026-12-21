@@ -1,3 +1,5 @@
+import { UnconfirmedWorkspaceWrite } from './workspace-write-error.mjs';
+
 /** Create a configuration, never claim generation or scheduling. No automatic POST retry. */
 export async function saveBriefing(title, topic, time, baseUrl, fetcher = fetch) {
   if (typeof title !== 'string' || typeof topic !== 'string' || typeof time !== 'string') {
@@ -16,17 +18,18 @@ export async function saveBriefing(title, topic, time, baseUrl, fetcher = fetch)
       signal:AbortSignal.timeout(15000)
     });
   } catch {
-    throw new Error('Could not confirm the draft save. Refresh the workspace before retrying to avoid a duplicate.');
+    throw new UnconfirmedWorkspaceWrite('Could not confirm the draft save. Refresh the workspace before retrying to avoid a duplicate.');
   }
   if (response.status === 400) throw new Error('The API rejected this draft. Check the title, topic and requested time.');
-  if (response.status !== 201) throw new Error('Could not confirm the draft save. Refresh before retrying.');
+  if (response.status !== 201) throw new UnconfirmedWorkspaceWrite('Could not confirm the draft save. Refresh before retrying.');
   let draft;
-  try { draft = await response.json(); } catch { throw new Error('The draft response was unreadable. Refresh before retrying.'); }
+  try { draft = await response.json(); } catch { throw new UnconfirmedWorkspaceWrite('The draft response was unreadable. Refresh before retrying.'); }
   if (!draft || typeof draft.id !== 'string' || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(draft.id)
       || ['title','topic','summary','deliveryTime','createdAt'].some(field=>typeof draft[field] !== 'string' || !draft[field].trim())
       || !Number.isFinite(Date.parse(draft.createdAt)) || draft.status !== 'DRAFT' || draft.generatedAt !== null
       || draft.title !== cleanTitle || draft.topic !== cleanTopic || draft.deliveryTime !== time) {
-    throw new Error('The draft response was incomplete or unexpected. Refresh before retrying.');
+    throw new UnconfirmedWorkspaceWrite('The draft response was incomplete or unexpected. Refresh before retrying.');
   }
   return draft;
 }
+

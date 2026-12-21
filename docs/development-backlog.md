@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 19 December 2026. This is planned work, not a claim of implemented features.
+Updated 21 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -67,6 +67,12 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Unconfirmed source/draft creation and source removal now latch a local refresh
+  requirement before more workspace writes. Form inputs remain available after
+  recovery. See [uncertain-write recovery](uncertain-write-recovery.md). This is
+  not server-side idempotency or a persistent operation log; browser network
+  fault-injection and cross-client acceptance remain pending.
+
 - Define allowed/denied/unclear research intents and a held-out scope evaluation
   set before claiming an application-specific assistant. A keyword blacklist is
   not a semantic boundary, and any extra model classifier must fit the free usage
@@ -98,6 +104,7 @@ available, through both Gemini and OpenAI adapters. The UI clears old counts on
 new requests/cancellation and explains unavailable metadata rather than inventing
 zero. See [token usage](token-usage.md). Persistent budgets, identity, real source
 ingestion/retrieval and public deployment acceptance remain unfinished.
+
 
 
 

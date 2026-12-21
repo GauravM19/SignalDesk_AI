@@ -1,3 +1,5 @@
+import { UnconfirmedWorkspaceWrite } from './workspace-write-error.mjs';
+
 /** Save metadata only; this endpoint does not ingest or index a feed. */
 export async function saveSource(name, url, baseUrl, fetcher = fetch) {
   const cleanName = name.trim();
@@ -19,16 +21,16 @@ export async function saveSource(name, url, baseUrl, fetcher = fetch) {
       signal: AbortSignal.timeout(15000)
     });
   } catch {
-    throw new Error('Could not confirm the save. Refresh the workspace before retrying to avoid a duplicate.');
+    throw new UnconfirmedWorkspaceWrite('Could not confirm the save. Refresh the workspace before retrying to avoid a duplicate.');
   }
-  if (!response.ok) throw new Error(response.status === 400
-    ? 'The API rejected this source. Check its name and URL.'
-    : 'The API could not confirm the save. Refresh before retrying.');
+  if (response.status === 400) throw new Error('The API rejected this source. Check its name and URL.');
+  if (response.status !== 201) throw new UnconfirmedWorkspaceWrite('The API could not confirm the save. Refresh before retrying.');
   let source;
-  try { source = await response.json(); } catch { throw new Error('The save response was unreadable. Refresh before retrying.'); }
+  try { source = await response.json(); } catch { throw new UnconfirmedWorkspaceWrite('The save response was unreadable. Refresh before retrying.'); }
   if (!source || ['id', 'name', 'type', 'url', 'status'].some(key => typeof source[key] !== 'string' || !source[key].trim())) {
-    throw new Error('The save response was incomplete. Refresh before retrying.');
+    throw new UnconfirmedWorkspaceWrite('The save response was incomplete. Refresh before retrying.');
   }
   return source;
 }
+
 

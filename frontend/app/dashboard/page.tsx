@@ -13,6 +13,8 @@ import { BriefingList } from '../components/BriefingList.mjs';
 import { deleteBriefing } from '../lib/briefing-delete.mjs';
 import { WorkspaceStatus } from '../components/WorkspaceStatus.mjs';
 import { canStartWorkspaceWrite } from '../lib/workspace-write.mjs';
+import { UnconfirmedWorkspaceWrite } from '../lib/workspace-write-error.mjs';
+import { UnconfirmedWriteNotice } from '../components/UnconfirmedWriteNotice.mjs';
 import { saveBriefing } from '../lib/briefing-request.mjs';
 import { useResearch } from '../lib/useResearch';
 import { saveSource } from '../lib/source-request.mjs';
@@ -44,6 +46,8 @@ export default function Dashboard() {
   const [sourceTextBusy, setSourceTextBusy] = useState(false);
   const [pendingRemovalId, setPendingRemovalId] = useState('');
   const workspaceWriteInFlight = useRef(false);
+  const writeNeedsRefreshRef = useRef(false);
+  const [writeNeedsRefresh, setWriteNeedsRefresh] = useState(false);
   const [sourceSuccess, setSourceSuccess] = useState('');
   const [sourceError, setSourceError] = useState('');
   const [message, setMessage] = useState('');
@@ -59,7 +63,7 @@ export default function Dashboard() {
   const { answer, error: researchError, label: answerLabel, loading: researching } = research;
   const workspaceWriteBlocked = !canStartWorkspaceWrite({
     loaded: workspaceLoaded, refreshing, writing: savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing,
-    pendingRemoval: !!pendingRemovalId || !!pendingBriefingRemovalId
+    pendingRemoval: !!pendingRemovalId || !!pendingBriefingRemovalId, needsRefresh: writeNeedsRefresh
   });
 
   const loadWorkspace = useCallback(async () => {
@@ -78,6 +82,8 @@ export default function Dashboard() {
         setSources(state.snapshot.sources);
         setBriefings(state.snapshot.briefings);
         setWorkspaceLoaded(true);
+        writeNeedsRefreshRef.current=false;
+        setWriteNeedsRefresh(false);
         setBriefingRemovalNeedsRefresh(false);
         setMessage('Workspace records refreshed. Briefing drafts are saved in the database; generation and delivery are not implemented.');
       }
@@ -96,7 +102,7 @@ export default function Dashboard() {
   async function addBriefing(e: FormEvent) {
     e.preventDefault();
     if (!canStartWorkspaceWrite({ loaded: workspaceLoaded, refreshing: refreshInFlight.current,
-      writing: workspaceWriteInFlight.current, pendingRemoval: !!pendingRemovalId || !!pendingBriefingRemovalId })) return;
+      writing: workspaceWriteInFlight.current, pendingRemoval: !!pendingRemovalId || !!pendingBriefingRemovalId, needsRefresh: writeNeedsRefreshRef.current })) return;
     workspaceWriteInFlight.current = true;
     setSavingBriefing(true);
     setBriefingSuccess('');
@@ -108,6 +114,7 @@ export default function Dashboard() {
       setBriefingTitle('');
       setBriefingTopic('');
     } catch (error) {
+      markUnconfirmedWrite(error);
       setBriefingError(error instanceof Error ? error.message : 'Could not confirm the draft save. Refresh before retrying.');
     } finally {
       workspaceWriteInFlight.current = false;
@@ -118,7 +125,7 @@ export default function Dashboard() {
   async function addSource(e: FormEvent) {
     e.preventDefault();
     if (!canStartWorkspaceWrite({ loaded: workspaceLoaded, refreshing: refreshInFlight.current,
-      writing: workspaceWriteInFlight.current, pendingRemoval: !!pendingRemovalId || !!pendingBriefingRemovalId })) return;
+      writing: workspaceWriteInFlight.current, pendingRemoval: !!pendingRemovalId || !!pendingBriefingRemovalId, needsRefresh: writeNeedsRefreshRef.current })) return;
     workspaceWriteInFlight.current = true;
     setSavingSource(true);
     setSourceError('');
@@ -130,6 +137,7 @@ export default function Dashboard() {
       setName('');
       setUrl('');
     } catch (error) {
+      markUnconfirmedWrite(error);
       setSourceError(error instanceof Error ? error.message : 'Could not save this source.');
     } finally {
       workspaceWriteInFlight.current = false;
@@ -138,7 +146,7 @@ export default function Dashboard() {
   }
 
   async function removeSource(source: Source) {
-    if (workspaceWriteInFlight.current || refreshInFlight.current || pendingBriefingRemovalId || pendingRemovalId !== source.id) return;
+    if (writeNeedsRefreshRef.current || workspaceWriteInFlight.current || refreshInFlight.current || pendingBriefingRemovalId || pendingRemovalId !== source.id) return;
     workspaceWriteInFlight.current = true;
     setRemovingSource(true);
     setSourceError('');
@@ -148,6 +156,7 @@ export default function Dashboard() {
       setSources(current => current.filter(item => item.id !== source.id));
       setSourceSuccess(result.alreadyAbsent ? `${source.name} was already absent from the API. The list is updated.` : `Removed ${source.name} from saved sources.`);
     } catch (error) {
+      markUnconfirmedWrite(error);
       setSourceError(error instanceof Error ? error.message : 'Could not confirm removal. Refresh the workspace.');
     } finally {
       workspaceWriteInFlight.current = false;
@@ -163,7 +172,7 @@ export default function Dashboard() {
   }
 
   async function removeBriefing(briefing:Briefing) {
-    if(!workspaceLoaded || workspaceWriteInFlight.current || refreshInFlight.current || pendingRemovalId
+    if(!workspaceLoaded || writeNeedsRefreshRef.current || workspaceWriteInFlight.current || refreshInFlight.current || pendingRemovalId
       || briefingRemovalNeedsRefresh || pendingBriefingRemovalId!==briefing.id) return;
     workspaceWriteInFlight.current=true;setRemovingBriefing(true);setBriefingError('');setBriefingSuccess('');
     try{
@@ -187,6 +196,13 @@ export default function Dashboard() {
     return true;
   }
 
+  function markUnconfirmedWrite(error:unknown) {
+    if(error instanceof UnconfirmedWorkspaceWrite){
+      // Set the synchronous latch before finally releases the in-flight write.
+      writeNeedsRefreshRef.current=true;setWriteNeedsRefresh(true);
+    }
+  }
+
   return <main className="workspace">
     <a className="skip-link" href="#overview">Skip to workspace content</a>
     <header className="workspace-nav"><a className="brand" href="/" aria-label="SignalDesk home"><span className="brand-mark" aria-hidden="true">S</span> SignalDesk</a><div className="workspace-actions"><button className="refresh-button" onClick={loadWorkspace} disabled={refreshing || savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing || !!pendingRemovalId || !!pendingBriefingRemovalId} aria-label="Refresh workspace data">{refreshing ? 'Refreshing…' : '↻ Refresh'}</button><div className="workspace-user"><span className="avatar" aria-hidden="true">GM</span> Gaurav Mahale <a href="/">Home</a></div></div></header>
@@ -197,12 +213,15 @@ export default function Dashboard() {
         <WorkspaceStatus loading={refreshing} loaded={workspaceLoaded} failed={workspaceError}
           busy={savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing || !!pendingRemovalId || !!pendingBriefingRemovalId}
           onRetry={() => { void loadWorkspace(); requestAnimationFrame(() => document.getElementById('overview')?.focus()); }} />
+        <UnconfirmedWriteNotice needsRefresh={writeNeedsRefresh}
+          busy={refreshing || savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing || !!pendingRemovalId || !!pendingBriefingRemovalId}
+          onRefresh={() => {void loadWorkspace().then(()=>document.getElementById('overview')?.focus());}} />
         <div className="stats" aria-busy={refreshing}><div><span>Saved sources</span><strong>{workspaceLoaded ? sources.length : refreshing ? <><span className="workspace-skeleton-bar" aria-hidden="true" /><span className="sr-only">Loading sources…</span></> : 'Not loaded'}</strong><small>{workspaceLoaded && workspaceError ? 'Last loaded records; refresh failed' : 'Metadata only; not indexed'}</small></div><div><span>Briefing records</span><strong>{workspaceLoaded ? briefings.length : refreshing ? <><span className="workspace-skeleton-bar" aria-hidden="true" /><span className="sr-only">Loading briefings…</span></> : 'Not loaded'}</strong><small>{workspaceLoaded && workspaceError ? 'Last loaded records; refresh failed' : 'Database-backed draft configurations'}</small></div><div><span>Evidence coverage</span><strong>Not measured</strong><small>Citation retrieval is not implemented</small></div></div>
         <div className="dash-grid">
           <div id="briefings" className="panel">
             <div className="panel-head"><div><div className="panel-label">BRIEFING RECORDS</div><h2 id="briefings-title" tabIndex={-1}>Saved briefing drafts</h2></div><span className="chip">DRAFTS</span></div>
             {briefings.length ? <BriefingList briefings={briefings} pendingRemovalId={pendingBriefingRemovalId}
-              busy={!workspaceLoaded || refreshing || savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing || !!pendingRemovalId || briefingRemovalNeedsRefresh}
+              busy={!workspaceLoaded || writeNeedsRefresh || refreshing || savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing || !!pendingRemovalId || briefingRemovalNeedsRefresh}
               onRequestRemoval={briefing=>{setPendingBriefingRemovalId(briefing.id);setBriefingError('');setBriefingSuccess('');}}
               onConfirmRemoval={removeBriefing}
               onCancelRemoval={()=>{const id=pendingBriefingRemovalId;setPendingBriefingRemovalId('');requestAnimationFrame(()=>document.getElementById('remove-briefing-'+id)?.focus());}} />
@@ -225,10 +244,10 @@ export default function Dashboard() {
             {briefingSuccess && <p className="form-message" role="status">{briefingSuccess}</p>}
             {briefingError && <p className="research-error" role="alert">{briefingError}</p>}
           </div>
-          <div id="sources" className="panel"><div className="panel-head"><div><div className="panel-label">SOURCE LIBRARY</div><h2 id="sources-title" tabIndex={-1}>Saved sources</h2></div><span className="count" aria-label={`${sources.length} saved sources`}>{sources.length}</span></div><SearchableSourceList sources={sources} pendingRemovalId={pendingRemovalId} busy={savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing || !!pendingBriefingRemovalId || refreshing} onRequestRemoval={source => { setPendingRemovalId(source.id); setSourceError(''); setSourceSuccess(''); }} onConfirmRemoval={removeSource} onCancelRemoval={() => { const id = pendingRemovalId; setPendingRemovalId(''); requestAnimationFrame(() => document.getElementById(`remove-source-${id}`)?.focus()); }} /><form className="add-source" onSubmit={addSource} aria-label="Save a source" aria-busy={savingSource}><label className="form-label" htmlFor="source-name">Source name</label><input id="source-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Technology news" required maxLength={255} disabled={workspaceWriteBlocked} /><label className="form-label" htmlFor="source-url">RSS feed URL</label><input id="source-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.org/feed.xml" aria-describedby="source-url-help" required maxLength={1000} disabled={workspaceWriteBlocked} /><p className="field-help" id="source-url-help">Use an HTTP or HTTPS feed URL without login details. Saving stores metadata only. Load the workspace before saving.</p><button type="submit" disabled={workspaceWriteBlocked}>{savingSource ? 'Saving…' : 'Save source'}</button></form>{savingSource && <p role="status">Saving source metadata…</p>}{sourceSuccess && <p className="form-message" role="status">{sourceSuccess}</p>}{sourceError && <p className="research-error" role="alert">{sourceError}</p>}{message && <p className="form-message" role="status" aria-live="polite">{message}</p>}</div>
+          <div id="sources" className="panel"><div className="panel-head"><div><div className="panel-label">SOURCE LIBRARY</div><h2 id="sources-title" tabIndex={-1}>Saved sources</h2></div><span className="count" aria-label={`${sources.length} saved sources`}>{sources.length}</span></div><SearchableSourceList sources={sources} pendingRemovalId={pendingRemovalId} busy={writeNeedsRefresh || savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing || !!pendingBriefingRemovalId || refreshing} onRequestRemoval={source => { setPendingRemovalId(source.id); setSourceError(''); setSourceSuccess(''); }} onConfirmRemoval={removeSource} onCancelRemoval={() => { const id = pendingRemovalId; setPendingRemovalId(''); requestAnimationFrame(() => document.getElementById(`remove-source-${id}`)?.focus()); }} /><form className="add-source" onSubmit={addSource} aria-label="Save a source" aria-busy={savingSource}><label className="form-label" htmlFor="source-name">Source name</label><input id="source-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Technology news" required maxLength={255} disabled={workspaceWriteBlocked} /><label className="form-label" htmlFor="source-url">RSS feed URL</label><input id="source-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.org/feed.xml" aria-describedby="source-url-help" required maxLength={1000} disabled={workspaceWriteBlocked} /><p className="field-help" id="source-url-help">Use an HTTP or HTTPS feed URL without login details. Saving stores metadata only. Load the workspace before saving.</p><button type="submit" disabled={workspaceWriteBlocked}>{savingSource ? 'Saving…' : 'Save source'}</button></form>{savingSource && <p role="status">Saving source metadata…</p>}{sourceSuccess && <p className="form-message" role="status">{sourceSuccess}</p>}{sourceError && <p className="research-error" role="alert">{sourceError}</p>}{message && <p className="form-message" role="status" aria-live="polite">{message}</p>}</div>
         </div>
-        <SourceTextEditor sources={sources} api={API} disabled={!workspaceLoaded || refreshing || savingSource || savingBriefing || removingSource || removingBriefing || !!pendingRemovalId || !!pendingBriefingRemovalId}
-          canStart={() => canStartWorkspaceWrite({loaded:workspaceLoaded,refreshing:refreshInFlight.current,writing:workspaceWriteInFlight.current,pendingRemoval:!!pendingRemovalId || !!pendingBriefingRemovalId})}
+        <SourceTextEditor sources={sources} api={API} disabled={writeNeedsRefresh || !workspaceLoaded || refreshing || savingSource || savingBriefing || removingSource || removingBriefing || !!pendingRemovalId || !!pendingBriefingRemovalId}
+          canStart={() => canStartWorkspaceWrite({loaded:workspaceLoaded,refreshing:refreshInFlight.current,writing:workspaceWriteInFlight.current,needsRefresh:writeNeedsRefreshRef.current,pendingRemoval:!!pendingRemovalId || !!pendingBriefingRemovalId})}
           onBusyChange={busy => {workspaceWriteInFlight.current=busy;setSourceTextBusy(busy);}}
           onUse={useTextInResearch} />
         <SavedTextSearch api={API} disabled={workspaceWriteBlocked} onUse={useTextInResearch} />
@@ -242,6 +261,7 @@ export default function Dashboard() {
     <SiteFooter />
   </main>;
 }
+
 
 
 

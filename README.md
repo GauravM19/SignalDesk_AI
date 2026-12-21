@@ -20,6 +20,11 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 
 ## Architecture
 
+Unconfirmed source/briefing saves or source removal pause workspace writes until
+a full refresh succeeds. Form entries are retained for review; no write is
+automatically retried. See [uncertain-write recovery](docs/uncertain-write-recovery.md)
+for the workflow, tests and limits; this is not an exactly-once guarantee.
+
 The dashboard can search loaded source names, types and URLs. This is a local
 metadata filter, not full-text feed retrieval. It preserves the saved-source
 snapshot and disables filtering while a removal confirmation is active.
@@ -262,6 +267,7 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
 
