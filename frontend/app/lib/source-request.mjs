@@ -27,10 +27,13 @@ export async function saveSource(name, url, baseUrl, fetcher = fetch) {
   if (response.status !== 201) throw new UnconfirmedWorkspaceWrite('The API could not confirm the save. Refresh before retrying.');
   let source;
   try { source = await response.json(); } catch { throw new UnconfirmedWorkspaceWrite('The save response was unreadable. Refresh before retrying.'); }
-  if (!source || ['id', 'name', 'type', 'url', 'status'].some(key => typeof source[key] !== 'string' || !source[key].trim())) {
+  if (!source || typeof source.id !== 'string' || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(source.id)
+      || source.name !== cleanName || source.type !== 'RSS' || source.url !== cleanUrl || source.status !== 'READY') {
     throw new UnconfirmedWorkspaceWrite('The save response was incomplete. Refresh before retrying.');
   }
-  return source;
+  // Publish only this UI's reviewed metadata, never arbitrary response fields.
+  return {id:source.id,name:source.name,type:source.type,url:source.url,status:source.status};
 }
+
 
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { saveSource } from '../app/lib/source-request.mjs';
 
-const source = { id: 'source-id', name: 'News', type: 'RSS', url: 'https://example.org/feed', status: 'READY' };
+const source = { id: '73da3ca2-38d3-433e-85c5-a1ede7528df3', name: 'News', type: 'RSS', url: 'https://example.org/feed', status: 'READY' };
 
 test('source save validates name, URL scheme, length and credentials before requesting', async () => {
   for (const [name, url] of [[' ', source.url], ['x'.repeat(256), source.url], ['News', 'invalid'], ['News', 'javascript:alert(1)'], ['News', 'https://user:pass@example.org'], ['News', 'https://example.org/' + 'x'.repeat(1000)]]) {
@@ -52,5 +52,20 @@ test('source save rejects unreadable and incomplete successful responses', async
     await assert.rejects(saveSource('News', source.url, 'http://api', async () => Response.json(data, {status:201})), /incomplete/);
   }
 });
+
+test('source creation refuses malformed identity or metadata different from the submitted record',async()=>{
+  for(const changes of [{id:'not-a-uuid'},{name:'Wrong name'},{type:'PDF'},{url:'https://different.example/feed'},{url:'javascript:alert(1)'},{status:'FETCHED'}]){
+    let calls=0;
+    await assert.rejects(saveSource('News',source.url,'',async()=>{calls++;return Response.json({...source,...changes},{status:201});}),error=>{
+      assert.equal(error.name,'UnconfirmedWorkspaceWrite');assert.match(error.message,/Refresh/);return true;
+    });assert.equal(calls,1);
+  }
+});
+
+test('source creation projects only reviewed fields and does not turn extra response metadata into UI state',async()=>{
+  const saved=await saveSource('News',source.url,'',async()=>Response.json({...source,createdAt:'2026-12-22T18:00:00Z',privateField:'discard this',text:'not a source-list field'},{status:201}));
+  assert.deepEqual(saved,source);assert.equal(saved.privateField,undefined);assert.equal(saved.text,undefined);
+});
+
 
 

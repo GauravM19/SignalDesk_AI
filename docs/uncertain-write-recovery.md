@@ -11,6 +11,13 @@ other unconfirmed API outcomes raise `UnconfirmedWorkspaceWrite`. Source creatio
 requires the contract's 201 status rather than accepting any successful status.
 No mutation is automatically retried; upstream response bodies are not displayed.
 
+Source-creation acknowledgements now also require a UUID and the submitted name,
+RSS type and URL, plus the current API's metadata-only `READY` value. Wrong or
+incomplete metadata latches recovery instead of adding a different record to the
+loaded list. Only the five reviewed source-list fields enter UI state; extra
+response fields are ignored. This verifies acknowledgement shape/echoed values,
+not workspace ownership, URL provenance or exactly-once creation.
+
 The dashboard latches recovery synchronously before releasing the in-flight
 write. Create/removal controls and the saved-text editor are paused, while a
 review/refresh action stays available. Form values are retained. Starting or
@@ -37,3 +44,4 @@ server-side idempotency key. Navigation/reload starts another initial workspace
 read; it does not reconcile operation IDs. Other tabs or clients can still write.
 Authentication, idempotent creation and a versioned database lifecycle remain
 future work. Yesterday's PostgreSQL integration draft is not included here.
+
