@@ -20,6 +20,9 @@ error handling and automated tests. It is not yet a complete ingestion or RAG sy
 
 ## Architecture
 
+Source labels can be corrected without deleting saved text; see
+[source renaming](docs/source-renaming.md) for its conflict/recovery workflow.
+
 Unconfirmed source/briefing saves or source removal pause workspace writes until
 a full refresh succeeds. Form entries are retained for review; no write is
 automatically retried. See [uncertain-write recovery](docs/uncertain-write-recovery.md)
@@ -267,6 +270,7 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
 

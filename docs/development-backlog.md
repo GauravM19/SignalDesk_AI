@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 21 December 2026. This is planned work, not a claim of implemented features.
+Updated 22 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -16,6 +16,8 @@ Prioritise complete, tested behaviours over commit-count targets.
    user-supplied text; the dashboard can load/edit it and explicitly copy a saved
    version into research context. It does not fetch the feed URL or establish content provenance.
    Never label manually saved text as indexed or synchronised RSS content.
+   Sources can now be renamed without deleting their text, with a current-name
+   comparison and conflict recovery; see [source renaming](source-renaming.md).
 4. **Retrieval and citations:** persist content/chunks, implement retrieval and
    evidence-linked responses, then evaluate citation attribution/faithfulness.
    Literal phrase lookup over manually saved text is now available with bounded
@@ -104,6 +106,7 @@ available, through both Gemini and OpenAI adapters. The UI clears old counts on
 new requests/cancellation and explains unavailable metadata rather than inventing
 zero. See [token usage](token-usage.md). Persistent budgets, identity, real source
 ingestion/retrieval and public deployment acceptance remain unfinished.
+
 
 
 

@@ -63,6 +63,27 @@ public class SourceController {
     repo.deleteById(id);
   }
 
+  /** Rename only: never replace a URL or remove source text as a workaround. */
+  @PutMapping("/{id}/name")
+  @Transactional
+  public Source rename(@PathVariable UUID id,@Valid @RequestBody RenameSource request) {
+    String name=request.name().trim();
+    if(name.equals(request.expectedName()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+    if(repo.renameIfNameMatches(id,request.expectedName(),name)==0)
+      throw new ResponseStatusException(repo.existsById(id)?HttpStatus.CONFLICT:HttpStatus.NOT_FOUND);
+    return repo.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+  }
+
+  public record RenameSource(@NotBlank @Size(max=255) String name,
+    @NotBlank @Size(max=255) String expectedName) {}
+
+  // Avoid logging rejected source names/URLs through the default exception resolver.
+  @ExceptionHandler({org.springframework.web.bind.MethodArgumentNotValidException.class,
+    org.springframework.http.converter.HttpMessageNotReadableException.class})
+  public org.springframework.http.ResponseEntity<java.util.Map<String,String>> invalidInput(){
+    return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("error","Use valid bounded source fields. Reload the current name before renaming."));
+  }
+
   public record CreateSource(
     @NotBlank(message = "name is required") @Size(max = 255) String name,
     @NotBlank(message = "type is required") @Pattern(regexp = "RSS", message = "Only RSS source metadata is supported") String type,
@@ -71,5 +92,6 @@ public class SourceController {
     String url
   ) {}
 }
+
 
 

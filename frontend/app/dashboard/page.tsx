@@ -8,6 +8,7 @@ import CopyAnswer from '../components/CopyAnswer';
 import { ResearchUsage } from '../components/ResearchUsage.mjs';
 import { ContextCitations } from '../components/ContextCitations.mjs';
 import SourceTextEditor from '../components/SourceTextEditor';
+import SourceRenameForm from '../components/SourceRenameForm';
 import SavedTextSearch from '../components/SavedTextSearch';
 import { BriefingList } from '../components/BriefingList.mjs';
 import { deleteBriefing } from '../lib/briefing-delete.mjs';
@@ -246,7 +247,13 @@ export default function Dashboard() {
           </div>
           <div id="sources" className="panel"><div className="panel-head"><div><div className="panel-label">SOURCE LIBRARY</div><h2 id="sources-title" tabIndex={-1}>Saved sources</h2></div><span className="count" aria-label={`${sources.length} saved sources`}>{sources.length}</span></div><SearchableSourceList sources={sources} pendingRemovalId={pendingRemovalId} busy={writeNeedsRefresh || savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing || !!pendingBriefingRemovalId || refreshing} onRequestRemoval={source => { setPendingRemovalId(source.id); setSourceError(''); setSourceSuccess(''); }} onConfirmRemoval={removeSource} onCancelRemoval={() => { const id = pendingRemovalId; setPendingRemovalId(''); requestAnimationFrame(() => document.getElementById(`remove-source-${id}`)?.focus()); }} /><form className="add-source" onSubmit={addSource} aria-label="Save a source" aria-busy={savingSource}><label className="form-label" htmlFor="source-name">Source name</label><input id="source-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Technology news" required maxLength={255} disabled={workspaceWriteBlocked} /><label className="form-label" htmlFor="source-url">RSS feed URL</label><input id="source-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.org/feed.xml" aria-describedby="source-url-help" required maxLength={1000} disabled={workspaceWriteBlocked} /><p className="field-help" id="source-url-help">Use an HTTP or HTTPS feed URL without login details. Saving stores metadata only. Load the workspace before saving.</p><button type="submit" disabled={workspaceWriteBlocked}>{savingSource ? 'Saving…' : 'Save source'}</button></form>{savingSource && <p role="status">Saving source metadata…</p>}{sourceSuccess && <p className="form-message" role="status">{sourceSuccess}</p>}{sourceError && <p className="research-error" role="alert">{sourceError}</p>}{message && <p className="form-message" role="status" aria-live="polite">{message}</p>}</div>
         </div>
-        <SourceTextEditor sources={sources} api={API} disabled={writeNeedsRefresh || !workspaceLoaded || refreshing || savingSource || savingBriefing || removingSource || removingBriefing || !!pendingRemovalId || !!pendingBriefingRemovalId}
+        <SourceRenameForm sources={sources} api={API}
+          disabled={writeNeedsRefresh || !workspaceLoaded || refreshing || savingSource || savingBriefing || removingSource || removingBriefing || sourceTextBusy || !!pendingRemovalId || !!pendingBriefingRemovalId}
+          canStart={() => canStartWorkspaceWrite({loaded:workspaceLoaded,refreshing:refreshInFlight.current,writing:workspaceWriteInFlight.current,needsRefresh:writeNeedsRefreshRef.current,pendingRemoval:!!pendingRemovalId || !!pendingBriefingRemovalId})}
+          onBusyChange={busy => {workspaceWriteInFlight.current=busy;setSourceTextBusy(busy);}}
+          onSaved={saved => {setSources(current=>current.map(source=>source.id===saved.id?saved:source));setSourceSuccess('Renamed '+saved.name+'. Saved text and URL are unchanged.');}}
+          onFailure={markUnconfirmedWrite} />
+        <SourceTextEditor sources={sources} api={API} disabled={writeNeedsRefresh || !workspaceLoaded || refreshing || savingSource || savingBriefing || removingSource || removingBriefing || sourceTextBusy || !!pendingRemovalId || !!pendingBriefingRemovalId}
           canStart={() => canStartWorkspaceWrite({loaded:workspaceLoaded,refreshing:refreshInFlight.current,writing:workspaceWriteInFlight.current,needsRefresh:writeNeedsRefreshRef.current,pendingRemoval:!!pendingRemovalId || !!pendingBriefingRemovalId})}
           onBusyChange={busy => {workspaceWriteInFlight.current=busy;setSourceTextBusy(busy);}}
           onUse={useTextInResearch} />
@@ -261,6 +268,7 @@ export default function Dashboard() {
     <SiteFooter />
   </main>;
 }
+
 
 
 
