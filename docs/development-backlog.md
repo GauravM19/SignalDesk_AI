@@ -69,6 +69,11 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- The dashboard now checks configured AI-service mode through an explicit health
+  read without a model call. It does not establish provider access or free quota;
+  see [AI service status](ai-service-status.md). Live provider and browser CORS
+  acceptance remain separate from mocked frontend checks.
+
 - Unsaved source text, rename drafts and named creation forms now request a native
   navigation warning. This is not autosave or mobile crash recovery; see
   [unsaved edits](unsaved-edits.md). Browser keyboard/mobile acceptance remains
