@@ -2,11 +2,13 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {renameSource} from '../lib/source-rename.mjs';
 import type {SavedSource} from '../lib/source-request.mjs';
+import {useUnsavedChanges} from '../lib/useUnsavedChanges';
 type Props={sources:SavedSource[];api:string;disabled:boolean;canStart:()=>boolean;onBusyChange:(busy:boolean)=>void;onSaved:(source:SavedSource)=>void;onFailure:(error:unknown)=>void};
 export default function SourceRenameForm({sources,api,disabled,canStart,onBusyChange,onSaved,onFailure}:Props){
  const [baseline,setBaseline]=useState<SavedSource|null>(null),[draft,setDraft]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const active=useRef(false),alive=useRef(true);useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  const current=sources.find(source=>source.id===baseline?.id),dirty=!!baseline&&draft!==baseline.name;
+ useUnsavedChanges(dirty);
  async function save(event:FormEvent){
   event.preventDefault();if(!baseline||!current||disabled||active.current||!canStart())return;
   active.current=true;setBusy(true);onBusyChange(true);setError('');setNotice('');

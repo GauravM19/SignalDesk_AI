@@ -16,6 +16,7 @@ import { WorkspaceStatus } from '../components/WorkspaceStatus.mjs';
 import { canStartWorkspaceWrite } from '../lib/workspace-write.mjs';
 import { UnconfirmedWorkspaceWrite } from '../lib/workspace-write-error.mjs';
 import { UnconfirmedWriteNotice } from '../components/UnconfirmedWriteNotice.mjs';
+import { useUnsavedChanges } from '../lib/useUnsavedChanges';
 import { saveBriefing } from '../lib/briefing-request.mjs';
 import { useResearch } from '../lib/useResearch';
 import { saveSource } from '../lib/source-request.mjs';
@@ -42,6 +43,7 @@ export default function Dashboard() {
   const [briefingError, setBriefingError] = useState('');
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
+  useUnsavedChanges(Boolean(name || url || briefingTitle || briefingTopic));
   const [savingSource, setSavingSource] = useState(false);
   const [removingSource, setRemovingSource] = useState(false);
   const [sourceTextBusy, setSourceTextBusy] = useState(false);

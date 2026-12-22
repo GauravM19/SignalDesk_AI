@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import type {SavedSource} from '../lib/source-request.mjs';
+import {useUnsavedChanges} from '../lib/useUnsavedChanges';
 import {readSourceText,saveSourceText,clearSourceText,reconcileTextDraft,type SourceTextRecord} from '../lib/source-text-request.mjs';
 type Props={sources:SavedSource[];api:string;disabled:boolean;canStart:()=>boolean;onBusyChange:(busy:boolean)=>void;onUse:(text:string,name:string)=>boolean};
 export default function SourceTextEditor({sources,api,disabled,canStart,onBusyChange,onUse}:Props){
@@ -10,6 +11,7 @@ export default function SourceTextEditor({sources,api,disabled,canStart,onBusyCh
  const active=useRef(false),alive=useRef(true),readController=useRef<AbortController|null>(null);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;readController.current?.abort();};},[]);
  const source=sources.find(item=>item.id===id),dirty=draft!==(record?.text||'');
+ useUnsavedChanges(dirty||(busy&&confirmClear));
  const blocked=disabled||busy||!source;
  function begin(){if(active.current||blocked||!canStart())return false;active.current=true;setBusy(true);onBusyChange(true);setError('');setNotice('');return true;}
  function finish(){active.current=false;if(alive.current){setBusy(false);onBusyChange(false);}}
@@ -46,6 +48,7 @@ export default function SourceTextEditor({sources,api,disabled,canStart,onBusyCh
  return <section className="panel source-text-editor" aria-labelledby="saved-text-title" aria-busy={busy}>
   <h2 id="saved-text-title">Saved source text</h2>
   <p className="field-help" id="saved-text-help">Store non-sensitive text you supply. No URL is fetched or indexed, and text is not sent to the AI until you submit a research question.</p>
+  {dirty&&<p className="field-help" role="status">Unsaved text edits. Save or copy them before leaving; browser warnings are not guaranteed, especially on mobile.</p>}
   <label className="form-label" htmlFor="text-source">Source</label>
   <select id="text-source" value={id} disabled={disabled||busy||dirty||confirmClear} onChange={e=>{setId(e.target.value);setRecord(undefined);setDraft('');setError('');setNotice('');setNeedsReload(false);}}>
    <option value="">Choose a saved source</option>{sources.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
@@ -68,4 +71,5 @@ export default function SourceTextEditor({sources,api,disabled,canStart,onBusyCh
   {error&&<p className="research-error" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  </section>;
 }
+
 

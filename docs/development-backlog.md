@@ -69,6 +69,11 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Unsaved source text, rename drafts and named creation forms now request a native
+  navigation warning. This is not autosave or mobile crash recovery; see
+  [unsaved edits](unsaved-edits.md). Browser keyboard/mobile acceptance remains
+  pending, and unsent research context is not persisted.
+
 - Unconfirmed source/draft creation and source removal now latch a local refresh
   requirement before more workspace writes. Form inputs remain available after
   recovery. See [uncertain-write recovery](uncertain-write-recovery.md). This is
