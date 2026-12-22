@@ -10,6 +10,7 @@ import { ContextCitations } from '../components/ContextCitations.mjs';
 import SourceTextEditor from '../components/SourceTextEditor';
 import SourceRenameForm from '../components/SourceRenameForm';
 import AIStatusCheck from '../components/AIStatusCheck';
+import { ResearchContextReset } from '../components/ResearchContextReset.mjs';
 import SavedTextSearch from '../components/SavedTextSearch';
 import { BriefingList } from '../components/BriefingList.mjs';
 import { deleteBriefing } from '../lib/briefing-delete.mjs';
@@ -62,6 +63,8 @@ export default function Dashboard() {
   const workspaceSession = useRef<WorkspaceSession | null>(null);
   const [question, setQuestion] = useState('');
   const [context, setContext] = useState('');
+  const [contextResetConfirm, setContextResetConfirm] = useState(false);
+  const [contextActionNotice, setContextActionNotice] = useState('');
   const [citationMode, setCitationMode] = useState(false);
   const research = useResearch();
   const { answer, error: researchError, label: answerLabel, loading: researching } = research;
@@ -172,6 +175,7 @@ export default function Dashboard() {
 
   async function askResearch(e: FormEvent) {
     e.preventDefault();
+    setContextResetConfirm(false);setContextActionNotice('');
     await research.run(question, AI, context, citationMode);
   }
 
@@ -195,9 +199,17 @@ export default function Dashboard() {
   function useTextInResearch(text:string, name:string) {
     if (researching || (context.trim() && context !== text)) return false;
     setContext(text);setCitationMode(true);
+    setContextResetConfirm(false);setContextActionNotice('');
     setMessage('Loaded user-supplied saved text for '+name+'. No feed URL was fetched.');
     requestAnimationFrame(() => {const details=document.getElementById('research-context')?.closest('details');if(details)details.open=true;document.getElementById('research-question')?.focus();});
     return true;
+  }
+
+  function clearResearchContext() {
+    if(researching || !context.trim()){setContextResetConfirm(false);return;}
+    setContext('');setCitationMode(false);setContextResetConfirm(false);
+    setContextActionNotice('Research context cleared locally. Saved sources and the previous answer are unchanged.');
+    requestAnimationFrame(()=>document.getElementById('research-context')?.focus());
   }
 
   function markUnconfirmedWrite(error:unknown) {
@@ -263,7 +275,7 @@ export default function Dashboard() {
         <SavedTextSearch api={API} disabled={workspaceWriteBlocked} onUse={useTextInResearch} />
         <AIStatusCheck base={AI} />
         <div id="chat" className="chat-banner"><div><span className="chat-spark" aria-hidden="true">✦</span><strong>Ask SignalDesk</strong><p>Optionally paste source context below. It is caller-supplied text, not retrieved or citation-verified evidence.</p></div><form className="workspace-chat" onSubmit={askResearch} aria-label="Research question" aria-busy={researching}><label className="sr-only" htmlFor="research-question">Research question</label><input id="research-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a research question..." required minLength={3} maxLength={500} disabled={researching} /><button type="submit" disabled={researching}>{researching ? 'Researching…' : 'Run research'}</button></form></div>
-        <details className="context-editor"><summary>Optional source context</summary><label className="form-label" htmlFor="research-context">Paste text to use with your question</label><textarea id="research-context" value={context} onChange={event => setContext(event.target.value)} maxLength={12000} disabled={researching} aria-describedby="research-context-help" /><p id="research-context-help" className="field-help">{context.length}/12,000 characters. This text is sent to the AI service; do not paste secrets or personal data. With a configured model key, it may be sent to the model provider. No key means demo mode.</p><label className="citation-option" htmlFor="require-context-quotes"><input id="require-context-quotes" type="checkbox" checked={citationMode} onChange={event => setCitationMode(event.target.checked)} disabled={researching || !context.trim()} aria-describedby="context-quotes-help" />Require exact quoted excerpts</label><p id="context-quotes-help" className="field-help">Optional: validate passage IDs and verbatim quotes from this text. Claim support is not verified. Uses the same model request, not a separate verification call; token usage may differ.</p></details>
+        <details className="context-editor"><summary>Optional source context</summary><label className="form-label" htmlFor="research-context">Paste text to use with your question</label><textarea id="research-context" value={context} onChange={event => {setContext(event.target.value);setContextResetConfirm(false);setContextActionNotice('');}} maxLength={12000} disabled={researching} aria-describedby="research-context-help" /><p id="research-context-help" className="field-help">{context.length}/12,000 characters. This text is sent to the AI service; do not paste secrets or personal data. With a configured model key, it may be sent to the model provider. No key means demo mode.</p><label className="citation-option" htmlFor="require-context-quotes"><input id="require-context-quotes" type="checkbox" checked={citationMode} onChange={event => setCitationMode(event.target.checked)} disabled={researching || !context.trim()} aria-describedby="context-quotes-help" />Require exact quoted excerpts</label><p id="context-quotes-help" className="field-help">Optional: validate passage IDs and verbatim quotes from this text. Claim support is not verified. Uses the same model request, not a separate verification call; token usage may differ.</p><ResearchContextReset hasContext={Boolean(context.trim())} confirming={contextResetConfirm} busy={researching} onRequest={()=>setContextResetConfirm(true)} onConfirm={clearResearchContext} onCancel={()=>{setContextResetConfirm(false);requestAnimationFrame(()=>document.getElementById('clear-research-context')?.focus());}} />{contextActionNotice&&<p role="status">{contextActionNotice}</p>}</details>
         {researching && <div className="research-pending"><p role="status">Waiting for the AI service…</p><button className="research-cancel" type="button" onClick={() => { research.cancel(); requestAnimationFrame(() => document.getElementById('research-question')?.focus()); }} aria-label="Cancel research request">Cancel research</button></div>}{research.notice && <p role="status">{research.notice}</p>}
         {researchError && <p className="research-error" role="alert">{researchError}</p>}
         {answer && <div className="research-result" role="status" aria-live="polite"><div className="panel-label">{answerLabel}</div><p>{answer}</p><ContextCitations citations={research.citations} /><ResearchUsage usage={research.tokenUsage} /><CopyAnswer key={`${answerLabel}:${answer}`} answer={answer} label={answerLabel} citations={research.citations} /></div>}

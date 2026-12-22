@@ -69,6 +69,10 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Context replacement now has a confirmed, local clear action that preserves
+  saved sources and the prior answer. See [context reset](research-context-reset.md).
+  Live keyboard/focus acceptance and persisted conversation history are separate.
+
 - The dashboard now checks configured AI-service mode through an explicit health
   read without a model call. It does not establish provider access or free quota;
   see [AI service status](ai-service-status.md). Live provider and browser CORS

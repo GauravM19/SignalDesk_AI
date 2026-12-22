@@ -17,3 +17,7 @@
 .workspace-recovery h2{font-size:18px;margin:0 0 8px}.workspace-recovery p{font-size:14px;line-height:1.6}
 .workspace-recovery button{min-height:44px;max-width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:6px;font:inherit;white-space:normal;cursor:pointer}
 .workspace-recovery button:disabled{opacity:.55;cursor:not-allowed}.workspace-recovery button:focus-visible{outline:3px solid var(--muted);outline-offset:3px}
+
+.context-editor :is(.source-text-actions,.source-text-confirm) button{min-height:44px;max-width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;white-space:normal;cursor:pointer}
+.context-editor :is(.source-text-actions,.source-text-confirm) button:disabled{opacity:.55;cursor:not-allowed}
+.context-editor :is(.source-text-actions,.source-text-confirm) button:focus-visible{outline:3px solid var(--muted);outline-offset:3px}
