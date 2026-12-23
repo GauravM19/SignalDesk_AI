@@ -71,6 +71,10 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Source removal now explicitly acknowledges deletion of saved text before the
+  UI dispatches DELETE. This is consent UX, not authorisation or undo. See
+  [source-removal consent](source-removal-consent.md) for tests and limitations.
+
 - Context replacement now has a confirmed, local clear action that preserves
   saved sources and the prior answer. See [context reset](research-context-reset.md).
   Live keyboard/focus acceptance and persisted conversation history are separate.

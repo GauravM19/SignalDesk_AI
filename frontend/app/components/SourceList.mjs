@@ -17,8 +17,13 @@ function row(source, actions) {
         : h('small', null, 'Feed link unavailable: use a valid public HTTP or HTTPS URL.'),
       actions.onRequestRemoval && (actions.pendingRemovalId === source.id
         ? h('div', { className: 'source-removal', role: 'group', 'aria-label': `Confirm removal of ${source.name}`, 'aria-busy': actions.busy },
-          h('p', null, `Remove ${source.name} from saved sources? This deletes its stored metadata and cannot be undone from this page.`),
-          h('button', { type: 'button', disabled: actions.busy, onClick: () => actions.onConfirmRemoval(source) }, actions.busy ? 'Removing…' : 'Confirm removal'),
+          h('p', null, `Remove ${source.name} from saved sources? This deletes its stored metadata and any saved source text, and cannot be undone from this page. Rename the source instead if you only need to change its label.`),
+          h('label', {className:'source-removal-ack',htmlFor:`ack-source-removal-${source.id}`},
+            h('input',{id:`ack-source-removal-${source.id}`,type:'checkbox',checked:actions.removalAcknowledged===true,disabled:actions.busy,
+              onChange:event=>actions.onAcknowledgeRemoval?.(event.target.checked)}),
+            'I understand that removing this source also deletes any saved source text.'),
+          h('button', { type: 'button', disabled: actions.busy || actions.removalAcknowledged!==true,
+            onClick: () => {if(!actions.busy&&actions.removalAcknowledged===true)actions.onConfirmRemoval(source);} }, actions.busy ? 'Removing…' : 'Confirm removal'),
           h('button', { type: 'button', disabled: actions.busy, onClick: actions.onCancelRemoval, autoFocus: true }, 'Keep source')
         )
         : h('button', { type: 'button', id: `remove-source-${source.id}`, className: 'remove-source', disabled: actions.busy || !!actions.pendingRemovalId, 'aria-label': `Remove ${source.name}`, onClick: () => actions.onRequestRemoval(source) }, 'Remove source'))
@@ -38,3 +43,4 @@ export function SourceList({ sources, ...actions }) {
     )
   );
 }
+

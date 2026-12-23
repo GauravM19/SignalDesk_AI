@@ -50,6 +50,7 @@ export default function Dashboard() {
   const [removingSource, setRemovingSource] = useState(false);
   const [sourceTextBusy, setSourceTextBusy] = useState(false);
   const [pendingRemovalId, setPendingRemovalId] = useState('');
+  const [sourceRemovalAcknowledged, setSourceRemovalAcknowledged] = useState(false);
   const workspaceWriteInFlight = useRef(false);
   const writeNeedsRefreshRef = useRef(false);
   const [writeNeedsRefresh, setWriteNeedsRefresh] = useState(false);
@@ -153,7 +154,7 @@ export default function Dashboard() {
   }
 
   async function removeSource(source: Source) {
-    if (writeNeedsRefreshRef.current || workspaceWriteInFlight.current || refreshInFlight.current || pendingBriefingRemovalId || pendingRemovalId !== source.id) return;
+    if (writeNeedsRefreshRef.current || workspaceWriteInFlight.current || refreshInFlight.current || pendingBriefingRemovalId || pendingRemovalId !== source.id || !sourceRemovalAcknowledged) return;
     workspaceWriteInFlight.current = true;
     setRemovingSource(true);
     setSourceError('');
@@ -161,7 +162,7 @@ export default function Dashboard() {
     try {
       const result = await deleteSource(source.id, API);
       setSources(current => current.filter(item => item.id !== source.id));
-      setSourceSuccess(result.alreadyAbsent ? `${source.name} was already absent from the API. The list is updated.` : `Removed ${source.name} from saved sources.`);
+      setSourceSuccess(result.alreadyAbsent ? `${source.name} was already absent from the API. The list is updated.` : `Removed ${source.name} and any saved source text. Briefing drafts were not removed.`);
     } catch (error) {
       markUnconfirmedWrite(error);
       setSourceError(error instanceof Error ? error.message : 'Could not confirm removal. Refresh the workspace.');
@@ -169,6 +170,7 @@ export default function Dashboard() {
       workspaceWriteInFlight.current = false;
       setRemovingSource(false);
       setPendingRemovalId('');
+      setSourceRemovalAcknowledged(false);
       document.getElementById('sources-title')?.focus();
     }
   }
@@ -260,7 +262,7 @@ export default function Dashboard() {
             {briefingSuccess && <p className="form-message" role="status">{briefingSuccess}</p>}
             {briefingError && <p className="research-error" role="alert">{briefingError}</p>}
           </div>
-          <div id="sources" className="panel"><div className="panel-head"><div><div className="panel-label">SOURCE LIBRARY</div><h2 id="sources-title" tabIndex={-1}>Saved sources</h2></div><span className="count" aria-label={`${sources.length} saved sources`}>{sources.length}</span></div><SearchableSourceList sources={sources} pendingRemovalId={pendingRemovalId} busy={writeNeedsRefresh || savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing || !!pendingBriefingRemovalId || refreshing} onRequestRemoval={source => { setPendingRemovalId(source.id); setSourceError(''); setSourceSuccess(''); }} onConfirmRemoval={removeSource} onCancelRemoval={() => { const id = pendingRemovalId; setPendingRemovalId(''); requestAnimationFrame(() => document.getElementById(`remove-source-${id}`)?.focus()); }} /><form className="add-source" onSubmit={addSource} aria-label="Save a source" aria-busy={savingSource}><label className="form-label" htmlFor="source-name">Source name</label><input id="source-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Technology news" required maxLength={255} disabled={workspaceWriteBlocked} /><label className="form-label" htmlFor="source-url">RSS feed URL</label><input id="source-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.org/feed.xml" aria-describedby="source-url-help" required maxLength={1000} disabled={workspaceWriteBlocked} /><p className="field-help" id="source-url-help">Use an HTTP or HTTPS feed URL without login details. Saving stores metadata only. Load the workspace before saving.</p><button type="submit" disabled={workspaceWriteBlocked}>{savingSource ? 'Saving…' : 'Save source'}</button></form>{savingSource && <p role="status">Saving source metadata…</p>}{sourceSuccess && <p className="form-message" role="status">{sourceSuccess}</p>}{sourceError && <p className="research-error" role="alert">{sourceError}</p>}{message && <p className="form-message" role="status" aria-live="polite">{message}</p>}</div>
+          <div id="sources" className="panel"><div className="panel-head"><div><div className="panel-label">SOURCE LIBRARY</div><h2 id="sources-title" tabIndex={-1}>Saved sources</h2></div><span className="count" aria-label={`${sources.length} saved sources`}>{sources.length}</span></div><SearchableSourceList sources={sources} pendingRemovalId={pendingRemovalId} removalAcknowledged={sourceRemovalAcknowledged} onAcknowledgeRemoval={setSourceRemovalAcknowledged} busy={writeNeedsRefresh || savingSource || savingBriefing || removingSource || sourceTextBusy || removingBriefing || !!pendingBriefingRemovalId || refreshing} onRequestRemoval={source => { setSourceRemovalAcknowledged(false);setPendingRemovalId(source.id); setSourceError(''); setSourceSuccess(''); }} onConfirmRemoval={removeSource} onCancelRemoval={() => { const id = pendingRemovalId;setSourceRemovalAcknowledged(false); setPendingRemovalId(''); requestAnimationFrame(() => document.getElementById(`remove-source-${id}`)?.focus()); }} /><form className="add-source" onSubmit={addSource} aria-label="Save a source" aria-busy={savingSource}><label className="form-label" htmlFor="source-name">Source name</label><input id="source-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Technology news" required maxLength={255} disabled={workspaceWriteBlocked} /><label className="form-label" htmlFor="source-url">RSS feed URL</label><input id="source-url" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.org/feed.xml" aria-describedby="source-url-help" required maxLength={1000} disabled={workspaceWriteBlocked} /><p className="field-help" id="source-url-help">Use an HTTP or HTTPS feed URL without login details. Saving stores metadata only. Load the workspace before saving.</p><button type="submit" disabled={workspaceWriteBlocked}>{savingSource ? 'Saving…' : 'Save source'}</button></form>{savingSource && <p role="status">Saving source metadata…</p>}{sourceSuccess && <p className="form-message" role="status">{sourceSuccess}</p>}{sourceError && <p className="research-error" role="alert">{sourceError}</p>}{message && <p className="form-message" role="status" aria-live="polite">{message}</p>}</div>
         </div>
         <SourceRenameForm sources={sources} api={API}
           disabled={writeNeedsRefresh || !workspaceLoaded || refreshing || savingSource || savingBriefing || removingSource || removingBriefing || sourceTextBusy || !!pendingRemovalId || !!pendingBriefingRemovalId}
@@ -284,6 +286,7 @@ export default function Dashboard() {
     <SiteFooter />
   </main>;
 }
+
 
 
 

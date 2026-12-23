@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync } from 'node:fs';
 import { SourceList } from '../app/components/SourceList.mjs';
 
 const sources = count => Array.from({ length: count }, (_, index) => ({ id: String(index), name: `Feed ${index}`, type: 'RSS', status: 'READY', url: `https://example.org/feed/${index}` }));
@@ -53,7 +54,7 @@ test('source removal requires a separate confirmation and provides cancellation'
   buttons(initial)[0].props.onClick();
   assert.equal(requests, 1);
   assert.equal(removals, 0);
-  const confirming = SourceList({ ...props, pendingRemovalId: '0', busy: false });
+  const confirming = SourceList({ ...props, pendingRemovalId: '0', busy: false, removalAcknowledged: true });
   assert.match(renderToStaticMarkup(confirming), /cannot be undone from this page/);
   const [confirm, cancel] = buttons(confirming);
   assert.equal(cancel.props.autoFocus, true);
@@ -69,3 +70,33 @@ test('pending source requests disable all confirmation controls', () => {
   assert.ok(buttons(SourceList(props)).every(button => button.props.disabled));
   assert.match(renderToStaticMarkup(createElement(SourceList, props)), /Removing…/);
 });
+
+test('source removal needs explicit saved-text acknowledgement, not just an open confirmation',()=>{
+  let removals=0,acknowledged=null;
+  const props={sources:sources(1),pendingRemovalId:'0',busy:false,removalAcknowledged:false,onRequestRemoval:()=>{},onConfirmRemoval:()=>removals++,onCancelRemoval:()=>{},onAcknowledgeRemoval:value=>acknowledged=value};
+  const tree=SourceList(props),[confirm,keep]=buttons(tree);
+  assert.equal(confirm.props.disabled,true);assert.equal(keep.props.disabled,false);confirm.props.onClick();assert.equal(removals,0);
+  const findInputs=node=>!node||typeof node!=='object'?[]:[...(node.type==='input'?[node]:[]),...[node.props?.children].flat(Infinity).flatMap(findInputs)];
+  const checkbox=findInputs(tree)[0];assert.equal(checkbox.props.type,'checkbox');assert.equal(checkbox.props.checked,false);
+  checkbox.props.onChange({target:{checked:true}});assert.equal(acknowledged,true);assert.equal(removals,0);
+  const accepted=SourceList({...props,removalAcknowledged:true});assert.equal(buttons(accepted)[0].props.disabled,false);
+  buttons(accepted)[0].props.onClick();assert.equal(removals,1);
+  buttons(SourceList({...props,removalAcknowledged:true,busy:true}))[0].props.onClick();assert.equal(removals,1);
+  const html=renderToStaticMarkup(tree);assert.match(html,/also deletes any saved source text/);assert.match(html,/Rename the source instead/);
+  assert.match(html,/for="ack-source-removal-0"/);
+});
+
+test('dashboard resets acknowledgement per removal and checks it before dispatching DELETE',()=>{
+  const code=readFileSync(new URL('../app/dashboard/page.tsx',import.meta.url),'utf8');
+  assert.match(code,/pendingRemovalId !== source.id \|\| !sourceRemovalAcknowledged/);
+  assert.match(code,/removalAcknowledged=\{sourceRemovalAcknowledged\}/);assert.match(code,/onAcknowledgeRemoval=\{setSourceRemovalAcknowledged\}/);
+  assert.match(code,/onRequestRemoval=\{source => \{ setSourceRemovalAcknowledged\(false\);/);
+  assert.match(code,/onCancelRemoval=\{\(\) => \{[^\n]*setSourceRemovalAcknowledged\(false\)/);
+  assert.match(code,/setPendingRemovalId\(''\);\s*setSourceRemovalAcknowledged\(false\);/);
+});
+
+test('saved-text acknowledgement remains keyboard focusable with a large label target',()=>{
+  const css=readFileSync(new URL('../app/source-text.css',import.meta.url),'utf8');
+  assert.match(css,/\.source-removal-ack\{[^}]*min-height:44px/);assert.match(css,/\.source-removal input\[type=checkbox\]:focus-visible/);
+});
+
