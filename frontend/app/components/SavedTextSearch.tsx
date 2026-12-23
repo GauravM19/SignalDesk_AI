@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {searchSavedText,type SavedTextMatches} from '../lib/source-text-search.mjs';
+import {searchSavedText,appendSavedTextMatches,type SavedTextMatches} from '../lib/source-text-search.mjs';
 type Props={api:string;disabled:boolean;onUse:(text:string,name:string)=>boolean};
 export default function SavedTextSearch({api,disabled,onUse}:Props){
   const [query,setQuery]=useState(''),[result,setResult]=useState<SavedTextMatches|null>(null);
@@ -8,11 +8,15 @@ export default function SavedTextSearch({api,disabled,onUse}:Props){
   const active=useRef<AbortController|null>(null),alive=useRef(true);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;active.current?.abort();active.current=null;};},[]);
   async function search(event:FormEvent){
-    event.preventDefault();if(disabled||active.current)return;
-    const controller=new AbortController();active.current=controller;setLoading(true);setError('');setNotice('');setResult(null);
+    event.preventDefault();await runSearch(false);
+  }
+  async function runSearch(append:boolean){
+    if(disabled||active.current||(append&&(!result?.next||result.matches.length>=50)))return;
+    const previous=result;
+    const controller=new AbortController();active.current=controller;setLoading(true);setError('');setNotice('');if(!append)setResult(null);
     try{
-      const next=await searchSavedText(query,api,undefined,controller.signal);
-      if(alive.current&&active.current===controller)setResult(next);
+      const next=await searchSavedText(append&&previous?previous.query:query,api,undefined,controller.signal,append?previous?.next:null);
+      if(alive.current&&active.current===controller)setResult(append&&previous?appendSavedTextMatches(previous,next):next);
     }catch(error){if(alive.current&&active.current===controller)setError(error instanceof Error?error.message:'Could not load matches.');}
     finally{if(alive.current&&active.current===controller){active.current=null;setLoading(false);}}
   }
@@ -28,13 +32,16 @@ export default function SavedTextSearch({api,disabled,onUse}:Props){
     </form>
     {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
     {result&&<div className="saved-search-results">
-      <p role="status">{result.matches.length?`${result.matches.length} matching saved-text records for “${result.query}”.`:`No saved-text matches for “${result.query}”.`}{result.hasMore?' More matches exist; narrow the phrase to find others.':''}</p>
-      <p className="field-help">Snapshot only; search again after changes. Excerpts are user-supplied text, not verified source evidence.</p>
+      <p role="status">{result.matches.length?`${result.matches.length} matching saved-text records loaded for “${result.query}”.`:`No saved-text matches for “${result.query}”.`}{result.hasMore?' More matches exist.':''}</p>
+      <p className="field-help">Snapshot only; records can move between pages after edits. Search again after changes. Excerpts are user-supplied text, not verified source evidence.</p>
       <ul>{result.matches.map(row=><li key={row.sourceId}>
         <h3>{row.name}</h3><p className="field-help">User-supplied · Saved version {row.version} · <time dateTime={row.updatedAt}>{row.updatedAt}</time></p>
         <blockquote>{row.excerpt}</blockquote>
         <button type="button" disabled={disabled||loading} onClick={()=>setNotice(onUse(row.excerpt,row.name)?'Excerpt copied into research context. Review it and submit a question when ready.':'Wait for research to finish or clear different research context first.')}>Use excerpt in research</button>
       </li>)}</ul>
+      {result.next&&result.matches.length<50&&<div className="source-text-actions"><button type="button" disabled={disabled||loading} onClick={()=>{void runSearch(true);}}>Load more saved-text matches</button></div>}
+      {result.matches.length>=50&&result.hasMore&&<p className="field-help">50 records loaded, the display limit. Refine your phrase and start a new search.</p>}
     </div>}
   </section>;
 }
+

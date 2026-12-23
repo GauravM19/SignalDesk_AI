@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {searchSavedText} from '../app/lib/source-text-search.mjs';
+import {searchSavedText,appendSavedTextMatches} from '../app/lib/source-text-search.mjs';
 const id='73da3ca2-38d3-433e-85c5-a1ede7528df3';
 const match={sourceId:id,name:'Support policy',excerpt:'Support responds within two working days.',version:2,updatedAt:'2026-12-19T15:00:00Z',origin:'USER_SUPPLIED'};
-const result=()=>({query:'support',matches:[{...match}],hasMore:false,mode:'SAVED_TEXT_PHRASE'});
+const result=()=>({query:'support',matches:[{...match}],hasMore:false,mode:'SAVED_TEXT_PHRASE',next:null});
 test('saved-text search validates a literal phrase before touching the network',async()=>{
   for(const query of [null,23,'','a',' a ','x'.repeat(101)])await assert.rejects(searchSavedText(query,'http://api',()=>assert.fail('no request')),/between 2 and 100/);
 });
@@ -16,17 +16,18 @@ test('search sends one no-store bounded JSON read, preserving punctuation and pr
     assert.deepEqual(JSON.parse(options.body),{query:'support'});assert.ok(options.signal instanceof AbortSignal);
     return new Response(JSON.stringify({...result(),matches:[{...match,url:'https://untrusted.invalid',text:'Full document must not be forwarded'}]}));
   });
-  assert.equal(count,1);assert.deepEqual(response,{query:'support',matches:[match],hasMore:false});
+  assert.equal(count,1);assert.deepEqual(response,{query:'support',matches:[match],hasMore:false,next:null});
   await searchSavedText("%_!' OR 1=1 --",'http://api',async(url,options)=>{
     const query=JSON.parse(options.body).query;assert.equal(query,"%_!' OR 1=1 --");
-    return new Response(JSON.stringify({query,matches:[],hasMore:false,mode:'SAVED_TEXT_PHRASE'}));
+    return new Response(JSON.stringify({query,matches:[],hasMore:false,mode:'SAVED_TEXT_PHRASE',next:null}));
   });
 });
 test('empty and limited snapshots stay honest instead of fabricating total counts',async()=>{
   const empty=await searchSavedText('support','',async()=>new Response(JSON.stringify({...result(),matches:[]})));
   assert.deepEqual(empty.matches,[]);assert.equal(empty.hasMore,false);
   const matches=Array.from({length:10},(_,i)=>({...match,sourceId:`73da3ca2-38d3-433e-85c5-a1ede7528df${i}`}));
-  const limited=await searchSavedText('support','',async()=>new Response(JSON.stringify({...result(),matches,hasMore:true})));
+  const last=matches.at(-1),next={sourceId:last.sourceId,updatedAt:last.updatedAt};
+  const limited=await searchSavedText('support','',async()=>new Response(JSON.stringify({...result(),matches,hasMore:true,next})));
   assert.equal(limited.matches.length,10);assert.equal(limited.hasMore,true);assert.equal(limited.total,undefined);
 });
 test('wrong queries, forged provenance and malformed or duplicate matches reject the entire snapshot',async()=>{
@@ -59,3 +60,36 @@ test('search UI is explicitly submitted, escaped, labelled and separate from LLM
   assert.match(ui,/Use excerpt in research/);assert.match(dashboard,/<SavedTextSearch[^>]*onUse=\{useTextInResearch\}/);
   assert.doesNotMatch(ui,/dangerouslySetInnerHTML|research\.run|\/ai\/chat|localStorage/);
 });
+
+test('a subsequent page sends only the cursor identity and exact timestamp',async()=>{
+ const after={sourceId:id,updatedAt:'2026-12-22T18:00:00.123456Z',private:'discard'};
+ const page=await searchSavedText('support','http://api',async(url,options)=>{
+  assert.deepEqual(JSON.parse(options.body),{query:'support',after:{sourceId:id,updatedAt:after.updatedAt}});
+  return Response.json({...result(),matches:[]});
+ },undefined,after);assert.equal(page.next,null);assert.deepEqual(page.matches,[]);
+});
+test('invalid cursors fail before requests and forged or nonadvancing response cursors are rejected',async()=>{
+ for(const after of [{},{sourceId:'bad',updatedAt:match.updatedAt},{sourceId:id,updatedAt:'1969-01-01T00:00:00Z'},{sourceId:id,updatedAt:'not-a-time'}])
+  await assert.rejects(searchSavedText('support','',()=>assert.fail('must not fetch'),undefined,after),/Invalid saved-text cursor/);
+ const matches=Array.from({length:10},(_,i)=>({...match,sourceId:`73da3ca2-38d3-433e-85c5-a1ede7528df${i}`}));
+ const last=matches.at(-1),next={sourceId:last.sourceId,updatedAt:last.updatedAt};
+ for(const value of [null,{...next,sourceId:id},{...next,updatedAt:'2026-12-20T00:00:00Z'}])
+  await assert.rejects(searchSavedText('support','',async()=>Response.json({...result(),matches,hasMore:true,next:value})),/Could not load/);
+ await assert.rejects(searchSavedText('support','',async()=>Response.json({...result(),matches,hasMore:true,next}),undefined,next),/Could not load/);
+});
+test('page appends preserve first-seen excerpts, reject different queries and cap displayed records at 50',()=>{
+ const rows=(start,count)=>Array.from({length:count},(_,i)=>({...match,sourceId:`00000000-0000-0000-0000-${String(start+i).padStart(12,'0')}`}));
+ const current={query:'support',matches:rows(0,10),hasMore:true,next:{sourceId:id,updatedAt:match.updatedAt}};
+ const page={query:'support',matches:[{...current.matches[0],excerpt:'Changed after first page.'},...rows(10,9)],hasMore:false,next:null};
+ const appended=appendSavedTextMatches(current,page);assert.equal(appended.matches.length,19);assert.equal(appended.matches[0].excerpt,match.excerpt);assert.equal(current.matches.length,10);
+ assert.throws(()=>appendSavedTextMatches(current,{...page,query:'other'}),/Search changed/);
+ assert.throws(()=>appendSavedTextMatches({...current,next:null},page),/Search changed/);
+ assert.equal(appendSavedTextMatches({...current,matches:rows(0,45)},{...page,matches:rows(45,10)}).matches.length,50);
+});
+test('load-more is explicit, keeps prior results on failures and retains the submitted query',()=>{
+ const ui=readFileSync(new URL('../app/components/SavedTextSearch.tsx',import.meta.url),'utf8');
+ assert.match(ui,/if\(!append\)setResult\(null\)/);assert.match(ui,/append&&previous\?previous.query:query/);
+ assert.match(ui,/<button type="button"[^>]*onClick=\{\(\)=>\{void runSearch\(true\);\}\}/);
+ assert.match(ui,/50 records loaded, the display limit/);assert.match(ui,/records can move between pages after edits/);
+});
+

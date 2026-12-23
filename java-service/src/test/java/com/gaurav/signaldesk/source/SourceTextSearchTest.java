@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class SourceTextSearchTest {
   @Autowired MockMvc mvc; @Autowired ObjectMapper json; @Autowired SourceRepository sources; @Autowired SourceTextRepository texts;
+  @Autowired org.springframework.jdbc.core.JdbcTemplate sql;
   @BeforeEach void clean(){texts.deleteAll();sources.deleteAll();}
   private void save(String name,String content)throws Exception{
     var source=sources.saveAndFlush(new Source(name,"RSS","https://example.org/not-fetched"));
@@ -67,4 +68,39 @@ class SourceTextSearchTest {
     assertTrue(excerpt.contains("target phrase"));assertTrue(excerpt.length()<=400);
     assertFalse(Character.isLowSurrogate(excerpt.charAt(0)));assertFalse(Character.isHighSurrogate(excerpt.charAt(excerpt.length()-1)));
   }
+
+  @Test void cursorPagesReachEveryMatchingRecordIncludingTimestampTies()throws Exception{
+    for(int i=0;i<23;i++)save("Paged policy "+i,"Find this paged phrase in saved text.");
+    // Exercise the UUID tie-breaker rather than relying on different wall-clock times.
+    sql.update("update source_texts set updated_at=?",java.sql.Timestamp.from(java.time.Instant.parse("2026-12-22T18:00:00.123456Z")));
+    var older=texts.findAll().getFirst().getId();
+    sql.update("update source_texts set updated_at=? where source_id=?",java.sql.Timestamp.from(java.time.Instant.parse("2026-12-21T18:00:00Z")),older);
+    var ids=new java.util.HashSet<String>();JsonNode after=null;int pages=0;String lastId=null;
+    do{
+      var request=new java.util.HashMap<String,Object>();request.put("query","paged phrase");if(after!=null)request.put("after",after);
+      var raw=mvc.perform(post("/api/sources/text-search").contentType("application/json").content(json.writeValueAsString(request)))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+      var result=json.readTree(raw);pages++;assertTrue(result.get("matches").size()<=10);
+      for(var row:result.get("matches")){lastId=row.get("sourceId").asText();assertTrue(ids.add(lastId),"Repeated ID in unchanged pages");}
+      after=result.get("next");assertEquals(result.get("hasMore").asBoolean(),!after.isNull());
+      if(!after.isNull()){
+        var last=result.get("matches").get(result.get("matches").size()-1);
+        assertEquals(last.get("sourceId"),after.get("sourceId"));assertEquals(last.get("updatedAt"),after.get("updatedAt"));
+      }
+      assertTrue(pages<5);
+    }while(!after.isNull());
+    assertEquals(23,ids.size());assertEquals(3,pages);assertEquals(older.toString(),lastId);
+  }
+
+  @Test void malformedOrOutOfRangeCursorsFailWithoutChangingRecords()throws Exception{
+    for(var cursor:java.util.List.of(Map.of("sourceId","not-a-uuid","updatedAt","2026-12-22T18:00:00Z"),
+      Map.of("updatedAt","2026-12-22T18:00:00Z"),Map.of("sourceId",java.util.UUID.randomUUID().toString()),
+      Map.of("sourceId",java.util.UUID.randomUUID().toString(),"updatedAt","1969-01-01T00:00:00Z"),
+      Map.of("sourceId",java.util.UUID.randomUUID().toString(),"updatedAt","+10000-01-01T00:00:00Z"))){
+      mvc.perform(post("/api/sources/text-search").contentType("application/json").content(json.writeValueAsString(Map.of("query","phrase","after",cursor))))
+        .andExpect(status().isBadRequest());
+    }
+    assertEquals(0,texts.count());
+  }
 }
+
