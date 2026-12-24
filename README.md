@@ -65,7 +65,16 @@ Development ports are [published only on 127.0.0.1](docs/local-network.md).
 Access from another device is intentionally unavailable until safe public access
 is designed. Internal container networking and the database volume are unchanged.
 
-Docker Desktop must be running. If a service fails:
+Docker Desktop must be running.
+
+If Java cannot bind port 8080, use `JAVA_API_HOST_PORT=8081` in your private `.env`
+and leave `NEXT_PUBLIC_API_URL` empty (or explicitly set it to the matching origin).
+Rebuild Java and the frontend; no Compose source edit or process termination is
+needed. Follow the [port-conflict recovery steps](docs/local-network.md#if-another-program-already-uses-port-8080),
+including guidance for existing explicit frontend URLs and local YAML edits.
+
+For other startup failures, inspect service logs locally (check for private data
+before sharing them):
 
 ```powershell
 docker compose logs --tail=100 java-api node-ai frontend
@@ -270,6 +279,7 @@ Java regression tests cover HTTP validation, actual JPA storage and closing/reop
 an application against a temporary file database. These tests use **H2 in PostgreSQL
 compatibility mode**, not a running PostgreSQL server. Live PostgreSQL/Docker upgrade
 verification is still required before production deployment.
+
 
 
 

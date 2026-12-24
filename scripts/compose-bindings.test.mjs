@@ -38,14 +38,66 @@ test('binding policy fails closed for missing services and malformed publication
   }
 });
 
-test('checked-in Compose uses only the reviewed literal loopback bindings and keeps database storage',()=>{
+test('checked-in Compose changes only the Java host port and derives the browser build origin',()=>{
   const source=readFileSync(new URL('../docker-compose.yml',import.meta.url),'utf8');
   const declarations=[...source.matchAll(/^    ports: (\[[^\n]+\])$/gm)].map(match=>JSON.parse(match[1]));
   assert.equal(declarations.length,4);
-  assert.deepEqual(declarations.flat().sort(),Object.values(expected).map(port=>`127.0.0.1:${port}:${port}`).sort());
+  assert.deepEqual(declarations.flat().sort(),[
+    '127.0.0.1:5432:5432','127.0.0.1:${JAVA_API_HOST_PORT:-8080}:8080',
+    '127.0.0.1:4000:4000','127.0.0.1:3000:3000'
+  ].sort());
+  assert.match(source,/NEXT_PUBLIC_API_URL: \$\{NEXT_PUBLIC_API_URL:-http:\/\/localhost:\$\{JAVA_API_HOST_PORT:-8080\}\}/);
   assert.doesNotMatch(source,/network_mode:\s*host/);
   assert.match(source,/signaldesk_pg:\/var\/lib\/postgresql\/data/);
   assert.match(source,/jdbc:postgresql:\/\/postgres:5432/);
+});
+
+test('alternate Java host port requires an explicit matching policy and preserves container targets',()=>{
+  const config=fixture();config.services['java-api'].ports[0].published='8081';
+  assert.ok(validateLoopbackBindings(config).length);
+  assert.deepEqual(validateLoopbackBindings(config,{javaApiHostPort:'8081'}),[]);
+  config.services['java-api'].ports[0].target=8081;
+  assert.ok(validateLoopbackBindings(config,{javaApiHostPort:'8081'}).length);
+});
+
+test('host-port override rejects reserved ports, ranges, invalid numbers and unsafe strings',()=>{
+  for(const port of ['', '0', '80', '1023', '65536', '08081', '8081-8082', '8081/tcp',
+    '127.0.0.1:8081', 'private-value', '8081\n', '3000', '4000', '5432']){
+    const errors=validateLoopbackBindings(fixture(),{javaApiHostPort:port});
+    assert.ok(errors.length,JSON.stringify(port));assert.doesNotMatch(errors.join(' '),/private-value/);
+  }
+  for(const port of ['1024','65535']){
+    const config=fixture();config.services['java-api'].ports[0].published=port;
+    assert.deepEqual(validateLoopbackBindings(config,{javaApiHostPort:port}),[]);
+  }
+});
+
+test('derived-origin acceptance rejects stale or missing frontend build configuration',()=>{
+  const config=fixture();config.services['java-api'].ports[0].published='8081';
+  const options={javaApiHostPort:'8081',requireDerivedApiOrigin:true};
+  assert.ok(validateLoopbackBindings(config,options).length);
+  config.services.frontend.build={args:{NEXT_PUBLIC_API_URL:'http://localhost:8080'}};
+  assert.ok(validateLoopbackBindings(config,options).length);
+  config.services.frontend.build.args.NEXT_PUBLIC_API_URL='http://localhost:8081';
+  assert.deepEqual(validateLoopbackBindings(config,options),[]);
+  config.services.frontend.build.args.NEXT_PUBLIC_API_URL='https://api.example.test';
+  assert.ok(validateLoopbackBindings(config,options).length);
+  // Explicit deployment origins remain permitted unless the local derivation check is requested.
+  assert.deepEqual(validateLoopbackBindings(config,{javaApiHostPort:'8081'}),[]);
+});
+
+test('CLI applies the configured host port and verifies the derived frontend origin without exposing input',()=>{
+  const script=fileURLToPath(new URL('./check-compose-bindings.mjs',import.meta.url));
+  const config=fixture();config.services['java-api'].ports[0].published='8081';
+  config.services.frontend.build={args:{NEXT_PUBLIC_API_URL:'http://localhost:8081'}};
+  const run=(input,port,flags=[])=>spawnSync(process.execPath,[script,...flags],{
+    input:JSON.stringify(input),encoding:'utf8',env:{...process.env,JAVA_API_HOST_PORT:port}});
+  assert.equal(run(config,'8081',['--derived-api-origin']).status,0);
+  assert.equal(run(config,'').status,1);
+  config.services.frontend.build.args.NEXT_PUBLIC_API_URL='https://user:private-fixture-value@example.test';
+  for(const result of [run(config,'8081',['--derived-api-origin']),run(config,'private-fixture-value'),run(config,'8081',['--unknown'])]){
+    assert.equal(result.status,1);assert.doesNotMatch(result.stdout+result.stderr,/private-fixture-value|EXAMPLE/);
+  }
 });
 
 test('CLI validates normalized JSON without printing resolved environment values',()=>{
@@ -58,3 +110,4 @@ test('CLI validates normalized JSON without printing resolved environment values
     assert.equal(result.status,1);assert.doesNotMatch(result.stdout+result.stderr,/private-fixture-value|EXAMPLE/);
   }
 });
+

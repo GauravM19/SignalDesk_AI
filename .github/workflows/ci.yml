@@ -17,7 +17,9 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: node --test scripts/compose-bindings.test.mjs
-      - run: docker compose config --format json | node scripts/check-compose-bindings.mjs
+      - run: docker compose config --format json | node scripts/check-compose-bindings.mjs --derived-api-origin
+      - name: Verify alternate Java host port and matching frontend origin
+        run: JAVA_API_HOST_PORT=8081 docker compose config --format json | JAVA_API_HOST_PORT=8081 node scripts/check-compose-bindings.mjs --derived-api-origin
   node-ai:
     needs: [secret-hygiene, compose-safety]
     runs-on: ubuntu-latest
@@ -49,5 +51,6 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: mvn -B test
+
 
 

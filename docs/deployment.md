@@ -13,6 +13,12 @@ build arguments before `next build`. Changing runtime container environment alon
 does not replace already compiled browser URLs. Rebuild the frontend after changes.
 
 Defaults remain `http://localhost:8080` and `http://localhost:4000` for local use.
+In Compose, an empty/unset `NEXT_PUBLIC_API_URL` follows `JAVA_API_HOST_PORT`
+(default 8080). An explicit browser origin overrides that local default. See
+[port-conflict recovery](local-network.md#if-another-program-already-uses-port-8080)
+before changing a host port; rebuilding the frontend is required. Standalone
+frontend builds outside Compose retain their existing defaults and do not read
+the Compose-only port setting.
 Configured values must be HTTP(S) origins without credentials, paths, query strings
 or fragments. Bad values fail the build with a safe variable-name-only message.
 No key should ever be stored in a `NEXT_PUBLIC_*` setting or Docker build argument.
@@ -54,4 +60,5 @@ not an authenticated public deployment or a runtime network audit.
 
 References: [Next.js standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output)
 and [environment variables](https://nextjs.org/docs/app/guides/environment-variables).
+
 

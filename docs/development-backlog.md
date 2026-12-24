@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 23 December 2026. This is planned work, not a claim of implemented features.
+Updated 24 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -70,6 +70,12 @@ payload fields and uses no-store response headers. This does not implement the
 planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
+
+- Java's local host port is now configurable without editing tracked Compose
+  source, and an empty frontend API origin follows that port at build time. CI
+  checks default/alternate normalized configurations. Host-specific Docker
+  acceptance is still separate; this does not discover free ports, publish the
+  app, authenticate users or verify the blocked PostgreSQL integration draft.
 
 - Source removal now explicitly acknowledges deletion of saved text before the
   UI dispatches DELETE. This is consent UX, not authorisation or undo. See
