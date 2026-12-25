@@ -21,6 +21,7 @@ export default function WorkspaceNavigation() {
       className={active === href ? 'active' : undefined}
       aria-current={active === href ? 'location' : undefined}>{label}</a>)}
     <a href="/research">Research page</a>
+    <a href="/briefings">Briefings page</a>
   </nav>;
 }
 

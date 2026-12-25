@@ -20,8 +20,23 @@ test('dedicated workspace routes render as real production pages with accessible
   }
   assert.match(html,/not automatic retrieval/);assert.match(html,/not a saved conversation/);
   assert.doesNotMatch(html,/AI service responded|Answer copied|Sources indexed/);
-  const audit=await auditLinks(['/research'],async path=>{const r=await fetch(base+path);return{status:r.status,html:await r.text()};});assert.deepEqual(audit.errors,[]);
+  const briefingsResponse=await fetch(base+'/briefings');assert.equal(briefingsResponse.status,200);const briefings=await briefingsResponse.text();
+  assert.match(briefings,/<title>Briefings \| SignalDesk AI<\/title>/);assert.match(briefings,/href="\/briefings" aria-current="page"/);
+  assert.match(briefings,/Draft count is unavailable until records load/);assert.match(briefings,/Loading workspace records/);
+  assert.match(briefings,/<input[^>]*id="page-briefing-title"[^>]*maxLength="200"[^>]*disabled=""/);
+  assert.match(briefings,/generation, scheduling and delivery are not implemented/);
+  assert.doesNotMatch(briefings,/0 draft records loaded|Your morning briefing/);
+  const audit=await auditLinks(['/research','/briefings'],async path=>{const r=await fetch(base+path);return{status:r.status,html:await r.text()};});assert.deepEqual(audit.errors,[]);
  }finally{if(server){const closed=new Promise(r=>server.close(r));server.closeAllConnections();await closed;}await app.close();}
+});
+
+test('briefing page retains safe create/delete acknowledgement and refresh-gated recovery',()=>{
+ const source=readFileSync(new URL('../app/briefings/BriefingWorkspace.tsx',import.meta.url),'utf8');
+ for(const token of ['createWorkspaceSession(','owner.dispose()','canStartWorkspaceWrite(',
+  'saveBriefing(title,topic,time,API)','deleteBriefing(draft.id,API)','pending!==draft.id||!canWrite()',
+  'reviewRef.current=true','if(state.snapshot)','reviewRef.current=false',
+  'e instanceof UnconfirmedWorkspaceWrite','<UnconfirmedWriteNotice','<BriefingList','useUnsavedChanges('])assert.ok(source.includes(token),token);
+ assert.doesNotMatch(source,/setInterval|localStorage|sessionStorage|dangerouslySetInnerHTML/);
 });
 
 test('research page reuses tested request lifecycle, cancellation, copy and draft protection',()=>{

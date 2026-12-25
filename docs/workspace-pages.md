@@ -18,3 +18,17 @@ The shared page shell uses full navigation URLs with one `aria-current=page`, a
 skip link, visible focus styles and a single-column layout on narrow screens.
 Production HTML/link tests and the existing request-lifecycle tests cover these
 contracts. Source/layout checks are not live visual, keyboard or device QA.
+
+## Briefing drafts
+
+`/briefings` independently loads a complete workspace snapshot through the tested
+shared read owner, showing unavailable counts during initial load rather than
+inventing an empty list. It uses the existing validated creation and draft-only
+deletion clients and explicit removal confirmation. Source records are not changed.
+No generation, timezone scheduling or delivery is introduced.
+
+Synchronous in-flight/recovery guards block duplicate local writes. Unconfirmed
+creation/removal pauses mutations until a successful full refresh, preserves
+creation form inputs and never automatically retries a POST/DELETE. The old
+dashboard workflow remains compatible. Draft inputs are page-session data; a
+best-effort navigation warning is not autosave or cross-tab idempotency.
