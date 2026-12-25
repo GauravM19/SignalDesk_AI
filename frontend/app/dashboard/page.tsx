@@ -64,6 +64,7 @@ export default function Dashboard() {
   const workspaceSession = useRef<WorkspaceSession | null>(null);
   const [question, setQuestion] = useState('');
   const [context, setContext] = useState('');
+  useUnsavedChanges(Boolean(question.trim() || context.trim()));
   const [contextResetConfirm, setContextResetConfirm] = useState(false);
   const [contextActionNotice, setContextActionNotice] = useState('');
   const [citationMode, setCitationMode] = useState(false);

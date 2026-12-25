@@ -20,5 +20,7 @@ export default function WorkspaceNavigation() {
     {sections.map(([href, label]) => <a key={href} href={href}
       className={active === href ? 'active' : undefined}
       aria-current={active === href ? 'location' : undefined}>{label}</a>)}
+    <a href="/research">Research page</a>
   </nav>;
 }
+

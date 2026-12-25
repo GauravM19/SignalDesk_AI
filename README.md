@@ -58,6 +58,7 @@ Open:
 
 - [Landing page](http://localhost:3000)
 - [Dashboard](http://localhost:3000/dashboard)
+- [Dedicated research page](http://localhost:3000/research) — a separate URL, not a dashboard anchor. See [workspace pages](docs/workspace-pages.md) for session-data limits.
 - [Java health](http://localhost:8080/api/health)
 - [AI health](http://localhost:4000/health)
 

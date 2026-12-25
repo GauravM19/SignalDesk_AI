@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 24 December 2026. This is planned work, not a claim of implemented features.
+Updated 25 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -70,6 +70,11 @@ payload fields and uses no-store response headers. This does not implement the
 planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
+
+- A focused `/research` page now has real URL navigation, bounded context input,
+  existing cancellation/quote/usage controls and best-effort draft warnings. This
+  is not persisted chat history or automatic saved-source retrieval. See
+  [workspace pages](workspace-pages.md). Live browser/device QA remains pending.
 
 - Java's local host port is now configurable without editing tracked Compose
   source, and an empty frontend API origin follows that port at build time. CI
