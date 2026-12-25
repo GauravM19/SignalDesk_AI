@@ -76,6 +76,12 @@ planned app-specific semantic scope policy or user/workspace authorisation.
   is not persisted chat history or automatic saved-source retrieval. See
   [workspace pages](workspace-pages.md). Live browser/device QA remains pending.
 
+- `/briefings` now manages real drafts independently with confirmation and
+  refresh-gated recovery; `/settings` provides explicit Java/AI health checks and
+  truthful setup guidance. Source library/detail routes, draft detail routes,
+  shared session-state navigation and a broader visual redesign remain work.
+  New pages do not imply database/provider access checks or public readiness.
+
 - Java's local host port is now configurable without editing tracked Compose
   source, and an empty frontend API origin follows that port at build time. CI
   checks default/alternate normalized configurations. Host-specific Docker

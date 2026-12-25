@@ -60,6 +60,7 @@ Open:
 - [Dashboard](http://localhost:3000/dashboard)
 - [Dedicated research page](http://localhost:3000/research) — a separate URL, not a dashboard anchor. See [workspace pages](docs/workspace-pages.md) for session-data limits.
 - [Briefing drafts page](http://localhost:3000/briefings) — create, review and remove actual saved draft configurations.
+- [Settings & connections](http://localhost:3000/settings) — explicit read-only service checks and safe local configuration guidance; no browser key storage.
 - [Java health](http://localhost:8080/api/health)
 - [AI health](http://localhost:4000/health)
 

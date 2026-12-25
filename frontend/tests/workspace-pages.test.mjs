@@ -26,8 +26,21 @@ test('dedicated workspace routes render as real production pages with accessible
   assert.match(briefings,/<input[^>]*id="page-briefing-title"[^>]*maxLength="200"[^>]*disabled=""/);
   assert.match(briefings,/generation, scheduling and delivery are not implemented/);
   assert.doesNotMatch(briefings,/0 draft records loaded|Your morning briefing/);
-  const audit=await auditLinks(['/research','/briefings'],async path=>{const r=await fetch(base+path);return{status:r.status,html:await r.text()};});assert.deepEqual(audit.errors,[]);
+  const settingsResponse=await fetch(base+'/settings');assert.equal(settingsResponse.status,200);const settings=await settingsResponse.text();
+  assert.match(settings,/<title>Settings (?:&amp;|&) connections \| SignalDesk AI<\/title>/);
+  assert.match(settings,/href="\/settings" aria-current="page"/);assert.equal([...settings.matchAll(/aria-current="page"/g)].length,1);
+  assert.match(settings,/Check Java API/);assert.match(settings,/Check AI service/);
+  assert.match(settings,/This page does not save configuration or restart containers/);
+  assert.match(settings,/Success is not proof of provider quota/);assert.doesNotMatch(settings,/<input|Java API responded|AI service responded/);
+  const audit=await auditLinks(['/research','/briefings','/settings'],async path=>{const r=await fetch(base+path);return{status:r.status,html:await r.text()};});assert.deepEqual(audit.errors,[]);
  }finally{if(server){const closed=new Promise(r=>server.close(r));server.closeAllConnections();await closed;}await app.close();}
+});
+
+test('settings route wires public destinations only and provides no browser key storage or fake saves',()=>{
+ const source=readFileSync(new URL('../app/settings/page.tsx',import.meta.url),'utf8');
+ assert.match(source,/<APIStatusCheck base=\{API\}/);assert.match(source,/<AIStatusCheck base=\{AI\}/);
+ assert.deepEqual([...source.matchAll(/process\.env\.([A-Z_]+)/g)].map(m=>m[1]),['NEXT_PUBLIC_API_URL','NEXT_PUBLIC_AI_URL']);
+ assert.doesNotMatch(source,/localStorage|sessionStorage|API_KEY|<input|onSubmit|setInterval/);
 });
 
 test('briefing page retains safe create/delete acknowledgement and refresh-gated recovery',()=>{

@@ -47,7 +47,7 @@ test('all landing and dashboard links resolve in the production build', { timeou
     assert.ok(sections);
     assert.equal([...sections.matchAll(/aria-current="location"/g)].length, 1);
     assert.match(sections, /href="#overview" class="active" aria-current="location"/);
-    assert.deepEqual([...sections.matchAll(/href="([^"]*)"/g)].map(match => match[1]), ['#overview', '#sources', '#briefings', '#chat', '/research', '/briefings']);
+    assert.deepEqual([...sections.matchAll(/href="([^"]*)"/g)].map(match => match[1]), ['#overview', '#sources', '#briefings', '#chat', '/research', '/briefings', '/settings']);
     for (const html of [home, dashboard]) {
       assert.doesNotMatch(html, /94%|>248<|Sources indexed|All systems operational/);
       assert.match(html, /Not measured/);

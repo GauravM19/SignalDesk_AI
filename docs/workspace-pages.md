@@ -32,3 +32,18 @@ creation/removal pauses mutations until a successful full refresh, preserves
 creation form inputs and never automatically retries a POST/DELETE. The old
 dashboard workflow remains compatible. Draft inputs are page-session data; a
 best-effort navigation warning is not autosave or cross-tab idempotency.
+
+## Settings and connection checks
+
+`/settings` provides explicit, cancellable Java and AI-service health reads plus
+configuration/help sections. Java health verifies `status: ok` and the expected
+`signaldesk-api` identity, uses no-store and a five-second deadline, and returns
+only availability. It does not verify database queries or authentication. The AI
+check reports configured mode, not model credentials or free quota. No model is
+invoked by either check; no polling, config-save endpoint or container restart is
+added. Failures do not echo upstream bodies or arbitrary metadata.
+
+The page references only build-time public API origins. Private keys remain in
+server-side environment settings, not an input, browser storage or bundle. It
+explains local port recovery and distinguishes page-session work from database
+records. This is not a public deployment or an authenticated settings console.

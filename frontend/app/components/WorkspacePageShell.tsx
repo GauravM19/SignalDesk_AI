@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react';
 import SiteFooter from './SiteFooter';
 
-const pages=[['/dashboard','Overview'],['/research','Research'],['/briefings','Briefings']];
+const pages=[['/dashboard','Overview'],['/research','Research'],['/briefings','Briefings'],['/settings','Settings']];
 export default function WorkspacePageShell({active,title,description,children}:{active:string;title:string;description:string;children:ReactNode}){
  return <div className="workspace-page">
   <a className="skip-link" href="#workspace-page-content">Skip to page content</a>
