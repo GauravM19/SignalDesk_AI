@@ -27,7 +27,7 @@ test('transport and server failures stay local, do not echo private response dat
 });
 test('cancellation blocks both initial fetch and late body completion',async()=>{
  const first=new AbortController();first.abort();await assert.rejects(readAIStatus('',()=>assert.fail('must not fetch'),first.signal),/cancelled/);
- const late=new AbortController();await assert.rejects(readAIStatus('',async()=>({status:200,json:async()=>{late.abort();return body('demo');}}),late.signal),/cancelled/);
+ const late=new AbortController();await assert.rejects(readAIStatus('',async()=>({status:200,headers:new Headers(),body:{getReader:()=>({read:async()=>{late.abort();return {done:true};},cancel:async()=>{},releaseLock:()=>{}})}}),late.signal),/cancelled/);
 });
 test('UI requires an explicit check, clears old mode, cancels obsolete work and disclaims quota verification',()=>{
  const ui=readFileSync(new URL('../app/components/AIStatusCheck.tsx',import.meta.url),'utf8');
@@ -37,3 +37,4 @@ test('UI requires an explicit check, clears old mode, cancels obsolete work and 
  assert.match(dashboard,/<AIStatusCheck base=\{AI\}/);assert.doesNotMatch(ui,/\/ai\/chat|localStorage|process.env|setInterval|research.run/);
  assert.doesNotMatch(ui.split('\n').find(line=>line.includes('useEffect(()=>')),/readAIStatus|check\(/);
 });
+

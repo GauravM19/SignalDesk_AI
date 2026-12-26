@@ -71,6 +71,11 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Connection-check response bodies now have a streamed 8 KiB bound, strict UTF-8
+  parsing and cancellation through the existing five-second deadline. This is not
+  a global response limit or provider/database readiness check. See
+  [health response limits](health-response-limits.md).
+
 - Workspace reads now reject malformed/duplicate IDs and invalid bounded fields,
   and project only the documented UI fields. This is not authorisation, list
   pagination or a total-response memory limit. See [workspace read contract](workspace-read-contract.md).

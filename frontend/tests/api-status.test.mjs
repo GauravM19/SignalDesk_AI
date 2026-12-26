@@ -25,7 +25,7 @@ test('API check rejects wrong service identities, non-200 responses and broken J
 });
 test('API cancellation refuses pre-aborted calls and suppresses a late success body',async()=>{
  const before=new AbortController();before.abort();await assert.rejects(readAPIStatus('',()=>assert.fail('must not fetch'),before.signal),/cancelled/);
- const late=new AbortController();await assert.rejects(readAPIStatus('',async()=>({status:200,json:async()=>{late.abort();return valid;}}),late.signal),/cancelled/);
+ const late=new AbortController();await assert.rejects(readAPIStatus('',async()=>({status:200,headers:new Headers(),body:{getReader:()=>({read:async()=>{late.abort();return {done:true};},cancel:async()=>{},releaseLock:()=>{}})}}),late.signal),/cancelled/);
 });
 test('API health deadline is five seconds and yields safe timeout guidance',async t=>{
  const deadline=new AbortController();
