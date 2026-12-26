@@ -15,8 +15,8 @@ test('workspace preserves empty lists as real zero counts, not demo fallbacks', 
 });
 
 test('workspace accepts actual source and briefing records without inventing data', async () => {
-  const sources = [{ id: '1', name: 'News', type: 'RSS', url: 'https://example.org', status: 'READY' }];
-  const briefings = [{ id: '2', title: 'Demo', topic: 'AI', summary: 'Saved draft', deliveryTime: '08:00', status: 'DRAFT' }];
+  const sources = [{ id: '11111111-1111-4111-8111-111111111111', name: 'News', type: 'RSS', url: 'https://example.org', status: 'READY' }];
+  const briefings = [{ id: '22222222-2222-4222-8222-222222222222', title: 'Demo', topic: 'AI', summary: 'Saved draft', deliveryTime: '08:00', status: 'DRAFT' }];
   const result = await fetchWorkspace('http://api', async url => Response.json(url.endsWith('/sources') ? sources : briefings));
   assert.deepEqual(result, { sources, briefings });
 });
@@ -31,10 +31,54 @@ test('caller cancellation reaches both list requests and rejects late body parsi
   const controller=new AbortController(),signals=[];
   const run=fetchWorkspace('http://api',async(_url,options)=>{
     signals.push(options.signal);
-    return {ok:true,json:async()=>{controller.abort();return [];}};
+    return {status:200,json:async()=>{controller.abort();return [];}};
   },controller.signal);
   await assert.rejects(run);
   assert.equal(signals.length,2);assert.equal(signals[0],signals[1]);assert.equal(signals[0].aborted,true);
+});
+
+const sourceFixture=()=>({id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',name:'News',type:'RSS',url:'https://example.org/feed',status:'READY'});
+const briefingFixture=()=>({id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',title:'Daily',topic:'AI',summary:'Saved draft',deliveryTime:'08:00',status:'DRAFT'});
+const readRows=(sources,briefings=[])=>fetchWorkspace('http://api',async url=>Response.json(url.endsWith('/sources')?sources:briefings));
+
+test('workspace refuses malformed IDs and duplicate identities, including case-only duplicates',async()=>{
+ for(const id of ['', '1', ' ../settings ', 'javascript:private-value', sourceFixture().id+'\n', null, 123]){
+  await assert.rejects(readRows([{...sourceFixture(),id}]),/invalid records/);
+  await assert.rejects(readRows([],[{...briefingFixture(),id}]),/invalid records/);
+ }
+ for(const rows of [[sourceFixture(),sourceFixture()],[sourceFixture(),{...sourceFixture(),id:sourceFixture().id.toUpperCase()}]])
+  await assert.rejects(readRows(rows),/invalid records/);
+ await assert.rejects(readRows([],[briefingFixture(),{...briefingFixture(),id:briefingFixture().id.toUpperCase()}]),/invalid records/);
+});
+
+test('workspace projects known UI fields only and does not mutate caller-owned records',async()=>{
+ const source={...sourceFixture(),unexpected:{privateValue:'must-not-forward'},createdAt:'2026-12-26T00:00:00Z'};
+ const briefing={...briefingFixture(),unexpected:'must-not-forward',generatedAt:null};
+ Object.freeze(source);Object.freeze(briefing);
+ const result=await readRows([source],[briefing]);
+ assert.deepEqual(result,{sources:[sourceFixture()],briefings:[briefingFixture()]});
+ assert.doesNotMatch(JSON.stringify(result),/must-not-forward|unexpected|createdAt|generatedAt/);
+});
+
+test('workspace enforces bounded nonblank fields and valid requested times',async()=>{
+ for(const [field,limit] of Object.entries({name:255,type:20,url:1000,status:20})){
+  for(const value of [' ', 'x'.repeat(limit+1)])await assert.rejects(readRows([{...sourceFixture(),[field]:value}]),/invalid records/);
+ }
+ for(const [field,limit] of Object.entries({title:200,topic:200,summary:2000,status:20})){
+  for(const value of ['', 'x'.repeat(limit+1)])await assert.rejects(readRows([],[{...briefingFixture(),[field]:value}]),/invalid records/);
+ }
+ for(const deliveryTime of ['8:00','24:00','12:60','12:00:00','00:00\n'])await assert.rejects(readRows([],[{...briefingFixture(),deliveryTime}]),/invalid records/);
+ assert.deepEqual((await readRows([{...sourceFixture(),name:'x'.repeat(255)}],[{...briefingFixture(),title:'x'.repeat(200),deliveryTime:'23:59'}])).briefings[0].deliveryTime,'23:59');
+});
+
+test('workspace refuses unsafe URL forms without returning rejected URLs in errors',async()=>{
+ for(const url of ['javascript:private-value','data:text/plain,private-value','https://user:private-value@example.org','https://example.org/#private-value','https:example.org','https://example.org:0','https://exa\nmple.org','https://example.org\\private-value']){
+  await assert.rejects(readRows([{...sourceFixture(),url}]),error=>{assert.match(error.message,/invalid records/);assert.doesNotMatch(error.message,/private-value/);return true;});
+ }
+});
+
+test('workspace refuses unexpected successful HTTP statuses instead of accepting the wrong contract',async()=>{
+ await assert.rejects(fetchWorkspace('http://api',async()=>Response.json([],{status:201})),/unavailable/);
 });
 
 test('a failed list aborts its sibling rather than leaving a partial refresh running',async()=>{
@@ -77,5 +121,6 @@ test('workspace rejects malformed JSON, wrong list shape and incomplete records'
     await assert.rejects(fetchWorkspace('http://api', async () => Response.json(body)), /invalid records/);
   }
 });
+
 
 

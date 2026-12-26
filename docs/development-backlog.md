@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 25 December 2026. This is planned work, not a claim of implemented features.
+Updated 26 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -70,6 +70,10 @@ payload fields and uses no-store response headers. This does not implement the
 planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
+
+- Workspace reads now reject malformed/duplicate IDs and invalid bounded fields,
+  and project only the documented UI fields. This is not authorisation, list
+  pagination or a total-response memory limit. See [workspace read contract](workspace-read-contract.md).
 
 - A focused `/research` page now has real URL navigation, bounded context input,
   existing cancellation/quote/usage controls and best-effort draft warnings. This
