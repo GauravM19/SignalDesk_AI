@@ -10,3 +10,10 @@ test('bounded JSON uses the caller limit rather than a health-specific constant'
  await assert.rejects(readJsonWithin(new Response('"1234567"'),signal(),8),/byte limit/);
  assert.equal((await readJsonWithin(new Response(JSON.stringify('x'.repeat(20000))),signal(),65536)).length,20000);
 });
+
+test('bounded JSON preserves interruption categories but not private stream exception messages',async()=>{
+ for(const name of ['AbortError','TimeoutError']){
+  const response=new Response(new ReadableStream({start(c){c.error(new DOMException('private stream detail',name));}}));
+  await assert.rejects(readJsonWithin(response,signal(),100),e=>{assert.equal(e.name,name);assert.doesNotMatch(e.message,/private stream detail/);return true;});
+ }
+});

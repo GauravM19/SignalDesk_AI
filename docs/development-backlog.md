@@ -71,6 +71,10 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Research responses now enforce bounded streamed envelopes, known modes/status
+  shapes and a decoded-answer limit. This is not semantic scope or faithfulness
+  verification; see [research response contract](research-response-contract.md).
+
 - Saved-text pages now verify strict cursor/row ordering with fractional timestamp
   precision and a 64 KiB response bound. This is not an immutable database snapshot
   or semantic retrieval; see [page validation](saved-text-page-validation.md).

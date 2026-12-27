@@ -1,5 +1,6 @@
 import { readTokenUsage } from './token-usage.mjs';
 import { readContextCitations } from './context-citations.mjs';
+import { readJsonWithin } from './bounded-json-response.mjs';
 
 // Render only local, reviewed guidance; never display an upstream error string.
 const providerGuidance = {
@@ -13,11 +14,13 @@ const providerGuidance = {
 
 /** Shared request boundary: never turn transport failures into AI answers. */
 export async function requestResearch(question, baseUrl, fetcher = fetch, context = '', signal, citationMode = false) {
+  if (typeof question !== 'string' || question.length > 500) throw new Error('Enter a question between 3 and 500 characters.');
+  if (typeof citationMode !== 'boolean') throw new Error('Choose a valid quoted-excerpt option.');
   const trimmed = question.trim();
   if (trimmed.length < 3 || trimmed.length > 500) {
     throw new Error('Enter a question between 3 and 500 characters.');
   }
-  if (typeof context !== 'string' || context.trim().length > 12000) {
+  if (typeof context !== 'string' || context.length > 12000) {
     throw new Error('Source context must be text up to 12,000 characters.');
   }
   const cleanContext = context.trim();
@@ -42,9 +45,9 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
     checkInterruption(error);
     throw new Error('Cannot reach the AI service. Check that it is running and try again.');
   }
-  if (!response.ok) {
+  if (response.status !== 200) {
     let failure;
-    try { failure = await response.json(); } catch (error) { checkInterruption(error); }
+    try { failure = await readJsonWithin(response,requestSignal,4096); } catch (error) { checkInterruption(error); }
     checkInterruption();
     const guidance = failure && typeof failure.code === 'string'
       && Object.hasOwn(providerGuidance, failure.code) ? providerGuidance[failure.code] : undefined;
@@ -54,13 +57,18 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
       : 'The AI service could not complete this request. Please try again.');
   }
   let data;
-  try { data = await response.json(); } catch (error) {
+  try { data = await readJsonWithin(response,requestSignal,64*1024); } catch (error) {
     checkInterruption(error);
     throw new Error('The AI service returned an unreadable response. Please try again.');
   }
   checkInterruption();
   if (!data || typeof data.answer !== 'string' || !data.answer.trim()) {
     throw new Error('The AI service returned no answer. Please try again.');
+  }
+  if (Array.isArray(data) || data.answer.length > 16000 || !['demo','openai','gemini'].includes(data.mode)
+    || (data.status !== undefined && data.status !== 'insufficient_evidence')
+    || (data.contextProvided !== undefined && typeof data.contextProvided !== 'boolean')) {
+    throw new Error('The AI service returned an invalid response. Please try again.');
   }
   let citations;
   if (citationMode && ['openai', 'gemini'].includes(data.mode) && data.status !== 'insufficient_evidence') {
@@ -78,6 +86,7 @@ export async function requestResearch(question, baseUrl, fetcher = fetch, contex
     ? readTokenUsage(data.tokenUsage) : null;
   return { answer: data.answer.trim(), label, ...(tokenUsage ? { tokenUsage } : {}), ...(citations?.length ? { citations } : {}) };
 }
+
 
 
 

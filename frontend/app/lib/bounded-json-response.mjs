@@ -26,8 +26,9 @@ export async function readJsonWithin(response, signal, maxBytes) {
     for (const chunk of chunks) {body.set(chunk,offset);offset += chunk.byteLength;}
     const value = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));
     signal.throwIfAborted();complete = true;return value;
-  } catch {
+  } catch (error) {
     signal.throwIfAborted();
+    if (error?.name === 'AbortError' || error?.name === 'TimeoutError') throw new DOMException('Response reading was interrupted.',error.name);
     throw new Error('JSON response was invalid or exceeded its byte limit.');
   } finally {
     signal.removeEventListener('abort',cancel);

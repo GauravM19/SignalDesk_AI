@@ -125,18 +125,37 @@ test('research forwards cancellation and distinguishes it from a provider deadli
 
 test('cancellation during response-body parsing never returns an answer', async () => {
   const controller=new AbortController();
-  await assert.rejects(requestResearch('Question','http://ai',async()=>({ok:true,json:async()=>{
-    controller.abort();return {answer:'Too late'};
-  }}),'Context',controller.signal),/Research cancelled/);
+  await assert.rejects(requestResearch('Question','http://ai',async()=>({status:200,headers:new Headers(),body:{getReader:()=>({read:async()=>{controller.abort();return {done:true};},cancel:async()=>{},releaseLock:()=>{}})}}),'Context',controller.signal),/Research cancelled/);
 });
 
 test('response-body timeout errors remain timeouts for both success and failure statuses', async () => {
   for(const ok of [true,false]){
-    await assert.rejects(requestResearch('Question','http://ai',async()=>({ok,status:502,json:async()=>{
-      throw new DOMException('Private body detail','TimeoutError');
-    }})),/Research timed out/);
+    await assert.rejects(requestResearch('Question','http://ai',async()=>({status:ok?200:502,headers:new Headers(),body:{getReader:()=>({read:async()=>{throw new DOMException('Private body detail','TimeoutError');},cancel:async()=>{},releaseLock:()=>{}})}})),/Research timed out/);
   }
 });
+
+test('research rejects non-text inputs, oversized whitespace and nonboolean citation options before fetch',async()=>{
+ for(const question of [null,undefined,42,{},' '.repeat(501)])await assert.rejects(requestResearch(question,'',()=>assert.fail('must not fetch')),/3 and 500/);
+ await assert.rejects(requestResearch('Question','',()=>assert.fail('must not fetch'),' '.repeat(12001)),/12,000/);
+ for(const mode of ['quotes',1,null,{}])await assert.rejects(requestResearch('Question','',()=>assert.fail('must not fetch'),'',undefined,mode),/quoted-excerpt option/);
+});
+
+test('research refuses unsupported response modes, status contracts and oversized answer text',async()=>{
+ for(const extra of [{mode:'unknown'},{mode:null},{status:'verified'},{status:null},{contextProvided:'true'},{answer:'x'.repeat(16001)}]){
+  await assert.rejects(requestResearch('Question','',async()=>Response.json({answer:'Example',mode:'demo',...extra})),/invalid response/);
+ }
+ const exact=await requestResearch('Question','',async()=>Response.json({answer:'x'.repeat(16000),mode:'demo'}));assert.equal(exact.answer.length,16000);
+ await assert.rejects(requestResearch('Question','',async()=>Response.json({answer:'Example',mode:'demo'},{status:201})),/could not complete/);
+});
+
+test('research rejects excessive success bodies and safely ignores excessive provider-error bodies',async()=>{
+ for(const [status,size,expected] of [[200,65537,/unreadable/],[503,4097,/could not complete/]]){
+  let cancelled=false,calls=0;const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array(size));},cancel(){cancelled=true;}});
+  await assert.rejects(requestResearch('Question','',async()=>{calls++;return new Response(stream,{status});}),expected);
+  assert.equal(cancelled,true);assert.equal(calls,1);
+ }
+});
+
 
 
 
