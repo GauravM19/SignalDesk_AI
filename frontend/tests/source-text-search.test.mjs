@@ -50,7 +50,7 @@ test('caller cancellation prevents initial and late body results',async()=>{
   const before=new AbortController();before.abort();
   await assert.rejects(searchSavedText('support','',()=>assert.fail('no request'),before.signal),/cancelled/);
   const later=new AbortController();
-  await assert.rejects(searchSavedText('support','',async()=>({status:200,json:async()=>{later.abort();return result();}}),later.signal),/cancelled/);
+  await assert.rejects(searchSavedText('support','',async()=>({status:200,headers:new Headers(),body:{getReader:()=>({read:async()=>{later.abort();return {done:true};},cancel:async()=>{},releaseLock:()=>{}})}}),later.signal),/cancelled/);
 });
 test('search UI is explicitly submitted, escaped, labelled and separate from LLM invocation',()=>{
   const ui=readFileSync(new URL('../app/components/SavedTextSearch.tsx',import.meta.url),'utf8');
@@ -91,5 +91,37 @@ test('load-more is explicit, keeps prior results on failures and retains the sub
  assert.match(ui,/if\(!append\)setResult\(null\)/);assert.match(ui,/append&&previous\?previous.query:query/);
  assert.match(ui,/<button type="button"[^>]*onClick=\{\(\)=>\{void runSearch\(true\);\}\}/);
  assert.match(ui,/50 records loaded, the display limit/);assert.match(ui,/records can move between pages after edits/);
+});
+
+test('saved-text pages reject out-of-order rows and rows at or before the requested cursor',async()=>{
+ const first={...match,sourceId:'00000000-0000-0000-0000-000000000001'};
+ const second={...match,sourceId:'00000000-0000-0000-0000-000000000002'};
+ for(const matches of [[second,first],[first,{...second,updatedAt:'2026-12-20T00:00:00Z'}]])
+  await assert.rejects(searchSavedText('support','',async()=>Response.json({...result(),matches})),/Could not load/);
+ for(const matches of [[first],[{...first,updatedAt:'2026-12-20T00:00:00Z'}]])
+  await assert.rejects(searchSavedText('support','',async()=>Response.json({...result(),matches}),undefined,{sourceId:second.sourceId,updatedAt:second.updatedAt}),/Could not load/);
+});
+
+test('saved-text ordering preserves nanosecond precision and equivalent timestamp representations',async()=>{
+ const newer={...match,sourceId:'00000000-0000-0000-0000-000000000009',updatedAt:'2026-12-19T15:00:00.000000002Z'};
+ const older={...match,sourceId:'00000000-0000-0000-0000-000000000001',updatedAt:'2026-12-19T15:00:00.000000001Z'};
+ const page=await searchSavedText('support','',async()=>Response.json({...result(),matches:[newer,older]}));assert.equal(page.matches.length,2);
+ await assert.rejects(searchSavedText('support','',async()=>Response.json({...result(),matches:[older,newer]})),/Could not load/);
+ const equivalent={...match,updatedAt:'2026-12-19T15:00:00.100000000Z'};
+ await assert.rejects(searchSavedText('support','',async()=>Response.json({...result(),matches:[equivalent]}),undefined,{sourceId:id,updatedAt:'2026-12-19T15:00:00.1Z'}),/Could not load/);
+});
+
+test('saved-text timestamps and cursor IDs reject rollover dates, trailing newlines and out-of-range instants',async()=>{
+ for(const updatedAt of ['2026-02-30T00:00:00Z','2026-12-19T24:00:00Z','2026-12-19T15:00:00Z\n','9999-12-31T23:59:59.999999001Z']){
+  await assert.rejects(searchSavedText('support','',()=>assert.fail('must not fetch'),undefined,{sourceId:id,updatedAt}),/Invalid saved-text cursor/);
+  await assert.rejects(searchSavedText('support','',async()=>Response.json({...result(),matches:[{...match,updatedAt}]})),/Could not load/);
+ }
+ await assert.rejects(searchSavedText('support','',()=>assert.fail('must not fetch'),undefined,{sourceId:id+'\n',updatedAt:match.updatedAt}),/Invalid saved-text cursor/);
+});
+
+test('saved-text responses are byte bounded even when extra response metadata would otherwise be discarded',async()=>{
+ let cancelled=false;
+ const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array(65537));},cancel(){cancelled=true;}});
+ await assert.rejects(searchSavedText('support','',async()=>new Response(stream)),/Could not load/);assert.equal(cancelled,true);
 });
 

@@ -71,6 +71,10 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Saved-text pages now verify strict cursor/row ordering with fractional timestamp
+  precision and a 64 KiB response bound. This is not an immutable database snapshot
+  or semantic retrieval; see [page validation](saved-text-page-validation.md).
+
 - Workspace list bodies now have a streamed 2 MiB per-response bound and remain
   inside the shared read deadline. Large lists fail explicitly, not as partial
   data; server pagination is still required. See [workspace read contract](workspace-read-contract.md).
