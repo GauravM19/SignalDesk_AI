@@ -1,3 +1,5 @@
+import {readJsonWithin} from './bounded-json-response.mjs';
+export const MAX_WORKSPACE_LIST_BYTES=2*1024*1024;
 const uuid = value => typeof value === 'string' && value.length === 36 && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value);
 const sourceFields = {name:255,type:20,url:1000,status:20};
 const briefingFields = {title:200,topic:200,summary:2000,deliveryTime:5,status:20};
@@ -34,7 +36,7 @@ export async function fetchWorkspace(baseUrl, fetcher = fetch, callerSignal) {
     const response = await fetcher(`${baseUrl.replace(/\/$/, '')}${path}`, { signal, cache: 'no-store' });
     signal.throwIfAborted();
     if (response.status !== 200) throw new Error('Workspace API unavailable');
-    const rows = await response.json();
+    const rows = await readJsonWithin(response,signal,MAX_WORKSPACE_LIST_BYTES);
     signal.throwIfAborted();
     return records(rows, fields, kind);
   };

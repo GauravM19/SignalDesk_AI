@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchWorkspace } from '../app/lib/workspace-request.mjs';
+import { fetchWorkspace,MAX_WORKSPACE_LIST_BYTES } from '../app/lib/workspace-request.mjs';
 
 test('workspace preserves empty lists as real zero counts, not demo fallbacks', async () => {
   const paths = [];
@@ -31,7 +31,7 @@ test('caller cancellation reaches both list requests and rejects late body parsi
   const controller=new AbortController(),signals=[];
   const run=fetchWorkspace('http://api',async(_url,options)=>{
     signals.push(options.signal);
-    return {status:200,json:async()=>{controller.abort();return [];}};
+    return {status:200,headers:new Headers(),body:{getReader:()=>({read:async()=>{controller.abort();return {done:true};},cancel:async()=>{},releaseLock:()=>{}})}};
   },controller.signal);
   await assert.rejects(run);
   assert.equal(signals.length,2);assert.equal(signals[0],signals[1]);assert.equal(signals[0].aborted,true);
@@ -79,6 +79,24 @@ test('workspace refuses unsafe URL forms without returning rejected URLs in erro
 
 test('workspace refuses unexpected successful HTTP statuses instead of accepting the wrong contract',async()=>{
  await assert.rejects(fetchWorkspace('http://api',async()=>Response.json([],{status:201})),/unavailable/);
+});
+
+test('workspace list reads reject excessive declared or streamed bytes without returning a partial snapshot',async()=>{
+ assert.equal(MAX_WORKSPACE_LIST_BYTES,2*1024*1024);
+ for(const declared of [undefined,'1',String(MAX_WORKSPACE_LIST_BYTES+1)]){
+  let cancelled=false;
+  const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array(MAX_WORKSPACE_LIST_BYTES+1));},cancel(){cancelled=true;}});
+  await assert.rejects(fetchWorkspace('http://api',async url=>url.endsWith('/sources')
+   ?new Response(stream,{headers:declared?{'content-length':declared}:{}}):Response.json([])),/byte limit/);
+  assert.equal(cancelled,true);assert.equal(stream.locked,false);
+ }
+});
+
+test('workspace deadline remains active while a successful list response body stalls',async t=>{
+ const deadline=new AbortController();let cancelled=0;
+ t.mock.method(AbortSignal,'timeout',ms=>{assert.equal(ms,15000);return deadline.signal;});
+ const pending=fetchWorkspace('http://api',async()=>new Response(new ReadableStream({cancel(){cancelled++;}},{highWaterMark:0})));
+ setTimeout(()=>deadline.abort(),5);await assert.rejects(pending,{name:'AbortError'});assert.equal(cancelled,2);
 });
 
 test('a failed list aborts its sibling rather than leaving a partial refresh running',async()=>{

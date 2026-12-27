@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 26 December 2026. This is planned work, not a claim of implemented features.
+Updated 27 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -70,6 +70,10 @@ payload fields and uses no-store response headers. This does not implement the
 planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
+
+- Workspace list bodies now have a streamed 2 MiB per-response bound and remain
+  inside the shared read deadline. Large lists fail explicitly, not as partial
+  data; server pagination is still required. See [workspace read contract](workspace-read-contract.md).
 
 - Connection-check response bodies now have a streamed 8 KiB bound, strict UTF-8
   parsing and cancellation through the existing five-second deadline. This is not

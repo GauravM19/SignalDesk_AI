@@ -20,5 +20,11 @@ read and leaves recovery to the existing explicit refresh workflow.
 These checks may reject legacy malformed data that previously rendered. Repair
 the records through a reviewed data workflow; do not delete them automatically.
 The summary bound is a read-contract limit, not a generated-content feature.
-This does not paginate lists, bound total JSON bytes, detect all secrets, establish
+Each list response now has a streamed 2 MiB body-byte limit, including when its
+Content-Length is absent or dishonest. The shared 15-second deadline covers body
+reading, cancels unfinished streams and aborts the sibling on any failure. An
+oversized list rejects the whole snapshot; records are not silently truncated.
+Health checks retain their smaller 8 KiB limit through the shared reader.
+
+This does not paginate lists, detect all secrets, establish
 source provenance or freeze a database snapshot across independent HTTP reads.
