@@ -71,6 +71,10 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Research answers now offer a user-triggered plain-text download preserving the
+  displayed evidence label and validated quotes. Browser dispatch is not a saved
+  file guarantee or persistent chat history; see [answer download](answer-download.md).
+
 - Research responses now enforce bounded streamed envelopes, known modes/status
   shapes and a decoded-answer limit. This is not semantic scope or faithfulness
   verification; see [research response contract](research-response-contract.md).
