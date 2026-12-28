@@ -64,3 +64,22 @@ supplied to the LLM by this storage API alone. Frontend request tests cover stri
 record validation, versioned writes, conflicts, uncertain outcomes and draft
 reconciliation. A production build and static integration checks do not substitute
 for live browser keyboard, viewport or PostgreSQL acceptance tests.
+
+## Bounded browser confirmations
+
+The saved-text client uses one 15-second deadline for request headers **and** the
+complete JSON body. Successful read/create/replace envelopes are limited to
+128 KiB of streamed bytes, including metadata and unknown fields; Content-Length
+is only an early rejection hint, not a trusted byte count. This accommodates the
+12,000-character text contract even with JSON escaping. Oversized bodies are
+rejected, never truncated, and invalid UTF-8/JSON is not accepted as saved state.
+Ignored error/404 bodies are cancelled without rendering upstream details.
+
+An interrupted or malformed write confirmation is still an **uncertain outcome**:
+the server may already have committed. The editor retains the draft and requires
+a reload; no automatic retry or rollback is attempted. Clearing also rejects a
+success header arriving after the deadline. Navigation cancels reads, not writes.
+Mocked stream tests cover these paths, escaped/Unicode maximum-size records and
+single-dispatch behaviour. They do not establish live browser/network fault
+acceptance, PostgreSQL integration or server-side idempotency.
+

@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 27 December 2026. This is planned work, not a claim of implemented features.
+Updated 28 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -70,6 +70,11 @@ payload fields and uses no-store response headers. This does not implement the
 planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
+
+- Saved-text read/write confirmations now use bounded streamed JSON within the
+  existing deadline. Unconfirmed writes still require reload, not retries; see
+  [source text storage](source-text-storage.md). Live fault injection and
+  server-side idempotency remain separate work.
 
 - Research answers now offer a user-triggered plain-text download preserving the
   displayed evidence label and validated quotes. Browser dispatch is not a saved
