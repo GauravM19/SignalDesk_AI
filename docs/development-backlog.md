@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 28 December 2026. This is planned work, not a claim of implemented features.
+Updated 29 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -71,6 +71,11 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- A dedicated `/sources` metadata library now reuses create, search, rename and
+  acknowledged deletion workflows, with refresh-gated write recovery. Saved text
+  tools remain linked on the dashboard; see [source library](source-library-page.md).
+  Source detail routes, ingestion and server-side list pagination remain unfinished.
+
 - Saved-text read/write confirmations now use bounded streamed JSON within the
   existing deadline. Unconfirmed writes still require reload, not retries; see
   [source text storage](source-text-storage.md). Live fault injection and
@@ -108,7 +113,7 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 - `/briefings` now manages real drafts independently with confirmation and
   refresh-gated recovery; `/settings` provides explicit Java/AI health checks and
-  truthful setup guidance. Source library/detail routes, draft detail routes,
+  truthful setup guidance. Source detail routes, draft detail routes,
   shared session-state navigation and a broader visual redesign remain work.
   New pages do not imply database/provider access checks or public readiness.
 

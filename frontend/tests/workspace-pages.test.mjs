@@ -32,8 +32,34 @@ test('dedicated workspace routes render as real production pages with accessible
   assert.match(settings,/Check Java API/);assert.match(settings,/Check AI service/);
   assert.match(settings,/This page does not save configuration or restart containers/);
   assert.match(settings,/Success is not proof of provider quota/);assert.doesNotMatch(settings,/<input|Java API responded|AI service responded/);
-  const audit=await auditLinks(['/research','/briefings','/settings'],async path=>{const r=await fetch(base+path);return{status:r.status,html:await r.text()};});assert.deepEqual(audit.errors,[]);
+  const sourceResponse=await fetch(base+'/sources');assert.equal(sourceResponse.status,200);const sources=await sourceResponse.text();
+  assert.match(sources,/<title>Sources \| SignalDesk AI<\/title>/);assert.match(sources,/href="\/sources" aria-current="page"/);
+  assert.equal([...sources.matchAll(/aria-current="page"/g)].length,1);
+  assert.match(sources,/Source count is unavailable until records load/);assert.doesNotMatch(sources,/0 source records loaded/);
+  for(const [id,max] of [['page-source-name',255],['page-source-url',1000]]){
+   assert.ok(sources.includes(`for="${id}"`));assert.match(sources,new RegExp(`<input[^>]*id="${id}"[^>]*maxLength="${max}"[^>]*disabled=""`));
+  }
+  assert.match(sources,/No background feed synchronisation is running/);assert.match(sources,/href="\/dashboard#sources"/);
+  assert.match(sources,/Rename a saved source/);assert.match(sources,/name="description" content="Find, create, rename/);
+  const audit=await auditLinks(['/sources','/research','/briefings','/settings'],async path=>{const r=await fetch(base+path);return{status:r.status,html:await r.text()};});assert.deepEqual(audit.errors,[]);
  }finally{if(server){const closed=new Promise(r=>server.close(r));server.closeAllConnections();await closed;}await app.close();}
+});
+
+test('source page reuses acknowledgement, single-writer guards and refresh-gated uncertainty recovery',()=>{
+ const source=readFileSync(new URL('../app/sources/SourceWorkspace.tsx',import.meta.url),'utf8');
+ for(const token of ['createWorkspaceSession(','owner.dispose()','canStartWorkspaceWrite(',
+  'saveSource(name,url,API)','deleteSource(source.id,API)','pending!==source.id||!acknowledged||!canWrite()',
+  'reviewRef.current=true','if(state.snapshot)','reviewRef.current=false','e instanceof UnconfirmedWorkspaceWrite',
+  '<UnconfirmedWriteNotice','<SearchableSourceList','removalAcknowledged={acknowledged}',
+  '<SourceRenameForm','canStart={()=>!pending&&canWrite()}','active.current=busy','useUnsavedChanges(',
+  "setPending('');setAcknowledged(false)",'if(active.current||readLoading.current||pending)return',
+ ])assert.ok(source.includes(token),token);
+ assert.doesNotMatch(source,/setInterval|localStorage|sessionStorage|dangerouslySetInnerHTML|OPENAI_API_KEY|GEMINI_API_KEY/);
+ assert.match(source,/loaded&&failed/);assert.match(source,/if\(!alive.current\)return/);
+ const shell=readFileSync(new URL('../app/components/WorkspacePageShell.tsx',import.meta.url),'utf8');
+ assert.match(shell,/\['\/sources','Sources'\]/);
+ const nav=readFileSync(new URL('../app/components/WorkspaceNavigation.tsx',import.meta.url),'utf8');
+ assert.match(nav,/href="\/sources"/);
 });
 
 test('settings route wires public destinations only and provides no browser key storage or fake saves',()=>{
