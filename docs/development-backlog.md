@@ -71,6 +71,11 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- `/sources` now offers explicit CSV export of the full loaded metadata snapshot,
+  with formula-like cell protection and byte/record limits. It excludes saved
+  text and is not a database backup; see [source export](source-export.md).
+  Browser save and spreadsheet-import acceptance remain separate checks.
+
 - A dedicated `/sources` metadata library now reuses create, search, rename and
   acknowledged deletion workflows, with refresh-gated write recovery. Saved text
   tools remain linked on the dashboard; see [source library](source-library-page.md).

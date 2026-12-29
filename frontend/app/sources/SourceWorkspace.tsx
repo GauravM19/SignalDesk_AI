@@ -8,6 +8,7 @@ import {canStartWorkspaceWrite} from '../lib/workspace-write.mjs';
 import {useUnsavedChanges} from '../lib/useUnsavedChanges';
 import SearchableSourceList from '../components/SearchableSourceList';
 import SourceRenameForm from '../components/SourceRenameForm';
+import SourceExport from '../components/SourceExport';
 import {WorkspaceStatus} from '../components/WorkspaceStatus.mjs';
 import {UnconfirmedWriteNotice} from '../components/UnconfirmedWriteNotice.mjs';
 
@@ -57,6 +58,7 @@ export default function SourceWorkspace(){
     <p role="status">{loaded?`${sources.length} source records loaded.`:'Source count is unavailable until records load.'}</p>
     {loaded&&failed&&<p role="status">Showing the last loaded records; refresh failed. These may be out of date.</p>}
     {loaded&&!sources.length&&<p>No saved sources yet. Add source metadata using the form.</p>}
+    <SourceExport sources={sources} disabled={blocked||failed||Boolean(pending)} />
     {loaded&&<SearchableSourceList sources={sources} pendingRemovalId={pending} removalAcknowledged={acknowledged} onAcknowledgeRemoval={setAcknowledged} busy={blocked}
      onRequestRemoval={source=>{if(!blocked&&!pending){setPending(source.id);setAcknowledged(false);setError('');setNotice('');}}} onConfirmRemoval={remove}
      onCancelRemoval={()=>{const id=pending;setPending('');setAcknowledged(false);requestAnimationFrame(()=>document.getElementById(`remove-source-${id}`)?.focus());}} />}
