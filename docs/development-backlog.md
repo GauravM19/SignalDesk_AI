@@ -71,6 +71,11 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Metadata creates/rename and source/draft removals now share deadline-aware
+  acknowledgement handling. Bounded JSON failures preserve uncertain-write
+  recovery, not retries; see [write confirmations](metadata-write-confirmations.md).
+  Server-side idempotency and live network fault injection remain unfinished.
+
 - Source rows now link to `/sources/{uuid}` for metadata and versioned manually
   supplied text editing. Missing/error states preserve existing local drafts;
   see [source details](source-details.md). Live browser editing and provenance
