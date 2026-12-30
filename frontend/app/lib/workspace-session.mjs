@@ -1,7 +1,7 @@
 import { fetchWorkspace } from './workspace-request.mjs';
 
 /** One atomic, read-only refresh per mounted workspace. Never retries writes. */
-export function createWorkspaceSession(onChange, read = (base, signal) => fetchWorkspace(base, undefined, signal)) {
+export function createReadSession(onChange,read) {
   let controller = null;
   let disposed = false;
   return {
@@ -27,3 +27,8 @@ export function createWorkspaceSession(onChange, read = (base, signal) => fetchW
     }
   };
 }
+
+export function createWorkspaceSession(onChange,read=(base,signal)=>fetchWorkspace(base,undefined,signal)){
+  return createReadSession(onChange,read);
+}
+

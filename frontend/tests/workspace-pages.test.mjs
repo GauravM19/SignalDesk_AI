@@ -47,7 +47,7 @@ test('dedicated workspace routes render as real production pages with accessible
 
 test('source page reuses acknowledgement, single-writer guards and refresh-gated uncertainty recovery',()=>{
  const source=readFileSync(new URL('../app/sources/SourceWorkspace.tsx',import.meta.url),'utf8');
- for(const token of ['createWorkspaceSession(','owner.dispose()','canStartWorkspaceWrite(',
+ for(const token of ['createReadSession<SavedSource[]>(','fetchSources(base,undefined,signal)','owner.dispose()','canStartWorkspaceWrite(',
   'saveSource(name,url,API)','deleteSource(source.id,API)','pending!==source.id||!acknowledged||!canWrite()',
   'reviewRef.current=true','if(state.snapshot)','reviewRef.current=false','e instanceof UnconfirmedWorkspaceWrite',
   '<UnconfirmedWriteNotice','<SearchableSourceList','removalAcknowledged={acknowledged}',
@@ -71,7 +71,7 @@ test('settings route wires public destinations only and provides no browser key 
 
 test('briefing page retains safe create/delete acknowledgement and refresh-gated recovery',()=>{
  const source=readFileSync(new URL('../app/briefings/BriefingWorkspace.tsx',import.meta.url),'utf8');
- for(const token of ['createWorkspaceSession(','owner.dispose()','canStartWorkspaceWrite(',
+ for(const token of ['createReadSession<DraftBriefing[]>(','fetchBriefings(base,undefined,signal)','owner.dispose()','canStartWorkspaceWrite(',
   'saveBriefing(title,topic,time,API)','deleteBriefing(draft.id,API)','pending!==draft.id||!canWrite()',
   'reviewRef.current=true','if(state.snapshot)','reviewRef.current=false',
   'e instanceof UnconfirmedWorkspaceWrite','<UnconfirmedWriteNotice','<BriefingList','useUnsavedChanges('])assert.ok(source.includes(token),token);

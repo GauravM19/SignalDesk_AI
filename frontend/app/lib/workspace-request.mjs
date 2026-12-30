@@ -25,25 +25,36 @@ function records(rows, fields, kind) {
   });
 }
 
-/** Validate both lists before replacing the last known workspace snapshot. */
+async function readList(baseUrl,path,fields,kind,fetcher,signal){
+  signal.throwIfAborted();
+  const response=await fetcher(`${baseUrl.replace(/\/$/,'')}${path}`,{signal,cache:'no-store'});
+  if(signal.aborted||response.status!==200){
+    if(response.body)void response.body.cancel().catch(()=>{});
+    signal.throwIfAborted();throw new Error('Workspace API unavailable');
+  }
+  return records(await readJsonWithin(response,signal,MAX_WORKSPACE_LIST_BYTES),fields,kind);
+}
+function listSignal(callerSignal){
+  return callerSignal?AbortSignal.any([callerSignal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000);
+}
+/** Dedicated pages need only their own resource, not an unrelated list. */
+export function fetchSources(baseUrl,fetcher=fetch,callerSignal){
+  return readList(baseUrl,'/api/sources',sourceFields,'sources',fetcher,listSignal(callerSignal));
+}
+export function fetchBriefings(baseUrl,fetcher=fetch,callerSignal){
+  return readList(baseUrl,'/api/briefings/today',briefingFields,'briefings',fetcher,listSignal(callerSignal));
+}
+
+/** The overview still requires an atomic snapshot of both lists. */
 export async function fetchWorkspace(baseUrl, fetcher = fetch, callerSignal) {
   const controller = new AbortController();
   const signal = AbortSignal.any([
     controller.signal, AbortSignal.timeout(15000), ...(callerSignal ? [callerSignal] : [])
   ]);
-  const read = async (path, fields, kind) => {
-    signal.throwIfAborted();
-    const response = await fetcher(`${baseUrl.replace(/\/$/, '')}${path}`, { signal, cache: 'no-store' });
-    signal.throwIfAborted();
-    if (response.status !== 200) throw new Error('Workspace API unavailable');
-    const rows = await readJsonWithin(response,signal,MAX_WORKSPACE_LIST_BYTES);
-    signal.throwIfAborted();
-    return records(rows, fields, kind);
-  };
   try {
     const [sources, briefings] = await Promise.all([
-      read('/api/sources', sourceFields, 'sources'),
-      read('/api/briefings/today', briefingFields, 'briefings')
+      readList(baseUrl,'/api/sources',sourceFields,'sources',fetcher,signal),
+      readList(baseUrl,'/api/briefings/today',briefingFields,'briefings',fetcher,signal)
     ]);
     signal.throwIfAborted();
     return { sources, briefings };

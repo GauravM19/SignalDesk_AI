@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {createWorkspaceSession,type WorkspaceSession} from '../lib/workspace-session.mjs';
+import {createReadSession,type WorkspaceSession} from '../lib/workspace-session.mjs';
+import {fetchBriefings} from '../lib/workspace-request.mjs';
 import {saveBriefing} from '../lib/briefing-request.mjs';
 import {deleteBriefing} from '../lib/briefing-delete.mjs';
 import {UnconfirmedWorkspaceWrite} from '../lib/workspace-write-error.mjs';
@@ -19,10 +20,10 @@ export default function BriefingWorkspace(){
  useUnsavedChanges(Boolean(title||topic||writing));
  useEffect(()=>{
   alive.current=true;
-  const owner=createWorkspaceSession(state=>{
+  const owner=createReadSession<DraftBriefing[]>(state=>{
    readLoading.current=state.loading;setLoading(state.loading);setFailed(state.failed);
-   if(state.snapshot){setBriefings(state.snapshot.briefings);setLoaded(true);loadedRef.current=true;reviewRef.current=false;setNeedsReview(false);}
-  });session.current=owner;void owner.load(API);
+   if(state.snapshot){setBriefings(state.snapshot);setLoaded(true);loadedRef.current=true;reviewRef.current=false;setNeedsReview(false);}
+  },(base,signal)=>fetchBriefings(base,undefined,signal));session.current=owner;void owner.load(API);
   return()=>{alive.current=false;owner.dispose();if(session.current===owner)session.current=null;};
  },[]);
  const blocked=!loaded||loading||writing||needsReview;

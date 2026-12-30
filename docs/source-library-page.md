@@ -16,9 +16,9 @@ It does not replace or apply the separate, unmerged redesign archive.
 - Source text tools remain on `/dashboard#sources`, linked explicitly rather than
   pretending metadata registration fetches or indexes feed contents.
 
-The page uses the current full workspace read, including the briefing list. The
-streamed list limits and shared deadline still apply. This is not server-side
-pagination, independent per-resource loading, authenticated ownership or RSS
+The page now reads only the source list, independently from briefings. The
+streamed list limit and read deadline still apply. This is not server-side
+pagination, authenticated ownership or RSS
 ingestion. Native links leave page-local state behind. Keep the prototype private.
 
 Verification includes production HTTP route/title/metadata/navigation/link checks,

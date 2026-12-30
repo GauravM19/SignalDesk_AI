@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {createWorkspaceSession,type WorkspaceSession} from '../lib/workspace-session.mjs';
+import {createReadSession,type WorkspaceSession} from '../lib/workspace-session.mjs';
+import {fetchSources} from '../lib/workspace-request.mjs';
 import {saveSource,type SavedSource} from '../lib/source-request.mjs';
 import {deleteSource} from '../lib/source-delete.mjs';
 import {UnconfirmedWorkspaceWrite} from '../lib/workspace-write-error.mjs';
@@ -22,10 +23,10 @@ export default function SourceWorkspace(){
  useUnsavedChanges(Boolean(name||url||writing));
  useEffect(()=>{
   alive.current=true;
-  const owner=createWorkspaceSession(state=>{
+  const owner=createReadSession<SavedSource[]>(state=>{
    readLoading.current=state.loading;setLoading(state.loading);setFailed(state.failed);
-   if(state.snapshot){setSources(state.snapshot.sources);setLoaded(true);loadedRef.current=true;reviewRef.current=false;setNeedsReview(false);}
-  });session.current=owner;void owner.load(API);
+   if(state.snapshot){setSources(state.snapshot);setLoaded(true);loadedRef.current=true;reviewRef.current=false;setNeedsReview(false);}
+  },(base,signal)=>fetchSources(base,undefined,signal));session.current=owner;void owner.load(API);
   return()=>{alive.current=false;owner.dispose();if(session.current===owner)session.current=null;};
  },[]);
  const blocked=!loaded||loading||writing||needsReview;

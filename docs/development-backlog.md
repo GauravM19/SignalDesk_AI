@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 29 December 2026. This is planned work, not a claim of implemented features.
+Updated 30 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -70,6 +70,10 @@ payload fields and uses no-store response headers. This does not implement the
 planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
+
+- Dedicated source and briefing pages now load their own resource independently;
+  the overview remains atomic. See [resource loading](resource-loading.md).
+  Server-side pagination and live browser fault acceptance remain unfinished.
 
 - `/sources` now offers explicit CSV export of the full loaded metadata snapshot,
   with formula-like cell protection and byte/record limits. It excludes saved
