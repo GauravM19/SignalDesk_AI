@@ -15,6 +15,8 @@ It does not replace or apply the separate, unmerged redesign archive.
   are best effort, not autosave, persisted forms or mobile crash recovery.
 - Source text tools remain on `/dashboard#sources`, linked explicitly rather than
   pretending metadata registration fetches or indexes feed contents.
+  Each valid row also links to its own `/sources/{uuid}` page for editing manually
+  supplied text; see [source details](source-details.md).
 
 The page now reads only the source list, independently from briefings. The
 streamed list limit and read deadline still apply. This is not server-side

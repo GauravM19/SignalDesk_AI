@@ -13,6 +13,8 @@ function row(source, actions) {
     h('div', null,
       h('strong', null, source.name),
       h('small', null, `${source.type} · Metadata saved`),
+      typeof source.id==='string'&&source.id.length===36&&/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(source.id)
+        ?h('a',{href:'/sources/'+encodeURIComponent(source.id),'aria-label':`Manage ${source.name}`},'Manage source'):null,
       href ? h('a', { href, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Open feed for ${source.name} (new tab)` }, 'Open feed (new tab)')
         : h('small', null, 'Feed link unavailable: use a valid public HTTP or HTTPS URL.'),
       actions.onRequestRemoval && (actions.pendingRemovalId === source.id

@@ -71,6 +71,11 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Source rows now link to `/sources/{uuid}` for metadata and versioned manually
+  supplied text editing. Missing/error states preserve existing local drafts;
+  see [source details](source-details.md). Live browser editing and provenance
+  verification remain separate acceptance work.
+
 - Dedicated source and briefing pages now load their own resource independently;
   the overview remains atomic. See [resource loading](resource-loading.md).
   Server-side pagination and live browser fault acceptance remain unfinished.
@@ -83,7 +88,7 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 - A dedicated `/sources` metadata library now reuses create, search, rename and
   acknowledged deletion workflows, with refresh-gated write recovery. Saved text
   tools remain linked on the dashboard; see [source library](source-library-page.md).
-  Source detail routes, ingestion and server-side list pagination remain unfinished.
+  Ingestion and server-side list pagination remain unfinished.
 
 - Saved-text read/write confirmations now use bounded streamed JSON within the
   existing deadline. Unconfirmed writes still require reload, not retries; see
@@ -122,7 +127,7 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 - `/briefings` now manages real drafts independently with confirmation and
   refresh-gated recovery; `/settings` provides explicit Java/AI health checks and
-  truthful setup guidance. Source detail routes, draft detail routes,
+  truthful setup guidance. Draft detail routes,
   shared session-state navigation and a broader visual redesign remain work.
   New pages do not imply database/provider access checks or public readiness.
 

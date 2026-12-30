@@ -44,6 +44,20 @@ export function fetchSources(baseUrl,fetcher=fetch,callerSignal){
 export function fetchBriefings(baseUrl,fetcher=fetch,callerSignal){
   return readList(baseUrl,'/api/briefings/today',briefingFields,'briefings',fetcher,listSignal(callerSignal));
 }
+export async function fetchSource(id,baseUrl,fetcher=fetch,callerSignal){
+  if(!uuid(id))throw new Error('Invalid source ID. Return to the source library.');
+  const signal=listSignal(callerSignal);signal.throwIfAborted();
+  const response=await fetcher(`${baseUrl.replace(/\/$/,'')}/api/sources/${id}`,{signal,cache:'no-store'});
+  if(signal.aborted||response.status!==200){
+    if(response.body)void response.body.cancel().catch(()=>{});
+    signal.throwIfAborted();
+    if(response.status===404)return null;
+    throw new Error('Source metadata unavailable');
+  }
+  const [source]=records([await readJsonWithin(response,signal,65536)],sourceFields,'sources');
+  if(source.id.toLowerCase()!==id.toLowerCase())throw new Error('Source identity did not match');
+  return source;
+}
 
 /** The overview still requires an atomic snapshot of both lists. */
 export async function fetchWorkspace(baseUrl, fetcher = fetch, callerSignal) {

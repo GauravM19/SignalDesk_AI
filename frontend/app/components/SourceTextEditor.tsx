@@ -3,9 +3,9 @@ import {useEffect,useRef,useState} from 'react';
 import type {SavedSource} from '../lib/source-request.mjs';
 import {useUnsavedChanges} from '../lib/useUnsavedChanges';
 import {readSourceText,saveSourceText,clearSourceText,reconcileTextDraft,type SourceTextRecord} from '../lib/source-text-request.mjs';
-type Props={sources:SavedSource[];api:string;disabled:boolean;canStart:()=>boolean;onBusyChange:(busy:boolean)=>void;onUse:(text:string,name:string)=>boolean};
-export default function SourceTextEditor({sources,api,disabled,canStart,onBusyChange,onUse}:Props){
- const [id,setId]=useState(''),[record,setRecord]=useState<SourceTextRecord|null|undefined>(undefined);
+type Props={sources:SavedSource[];api:string;disabled:boolean;canStart:()=>boolean;onBusyChange:(busy:boolean)=>void;onUse?:(text:string,name:string)=>boolean;initialSourceId?:string};
+export default function SourceTextEditor({sources,api,disabled,canStart,onBusyChange,onUse,initialSourceId}:Props){
+ const [id,setId]=useState(()=>initialSourceId&&sources.some(source=>source.id===initialSourceId)?initialSourceId:''),[record,setRecord]=useState<SourceTextRecord|null|undefined>(undefined);
  const [draft,setDraft]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [confirmClear,setConfirmClear]=useState(false),[needsReload,setNeedsReload]=useState(false);
  const active=useRef(false),alive=useRef(true),readController=useRef<AbortController|null>(null);
@@ -58,12 +58,12 @@ export default function SourceTextEditor({sources,api,disabled,canStart,onBusyCh
   <div className="source-text-actions"><button id="load-source-text" type="button" disabled={blocked} onClick={load}>{busy?'Working…':'Load / reload saved text'}</button>
   <button type="button" disabled={disabled||busy||!dirty} onClick={()=>{setDraft(record?.text||'');setConfirmClear(false);setNotice('Unsaved changes discarded locally. Nothing was written.');}}>Discard unsaved changes</button></div>
   <label className="form-label" htmlFor="saved-source-text">Your source text</label>
-  <textarea id="saved-source-text" value={draft} onChange={e=>{setDraft(e.target.value);setConfirmClear(false);}} disabled={disabled||busy||record===undefined} maxLength={12000} aria-describedby="saved-text-help saved-text-count" />
+  <textarea id="saved-source-text" value={draft} onChange={e=>{setDraft(e.target.value);setConfirmClear(false);}} disabled={busy||record===undefined} readOnly={disabled} maxLength={12000} aria-describedby="saved-text-help saved-text-count" />
   <p className="field-help" id="saved-text-count">{draft.length}/12,000 characters · {record?'Saved version '+record.version:record===undefined?'Load before editing':'No saved text loaded'}</p>
   {record&&dirty&&<details><summary>Compare currently loaded saved text</summary><pre>{record.text}</pre></details>}
   <div className="source-text-actions">
    <button type="button" disabled={blocked||record===undefined||needsReload||!dirty||!draft.trim()} onClick={save}>{record?'Replace saved text':'Create saved text'}</button>
-   <button type="button" disabled={blocked||!record||dirty||needsReload} onClick={()=>{if(record&&source){setNotice(onUse(record.text,source.name)?'Saved text copied into research context. Submit a question when ready.':'Wait for research to finish or clear different research context before loading this text.');}}}>Use saved text in research</button>
+   {onUse&&<button type="button" disabled={blocked||!record||dirty||needsReload} onClick={()=>{if(record&&source){setNotice(onUse(record.text,source.name)?'Saved text copied into research context. Submit a question when ready.':'Wait for research to finish or clear different research context before loading this text.');}}}>Use saved text in research</button>}
    <button id="request-clear-source-text" type="button" disabled={blocked||!record||dirty||needsReload} onClick={()=>setConfirmClear(true)}>Clear saved text…</button>
   </div>
   {confirmClear&&<div className="source-text-confirm"><p>Clear the saved text for this source? Source metadata will remain.</p><button type="button" disabled={blocked||dirty||needsReload} onClick={clear}>Confirm clear saved text</button><button type="button" disabled={blocked} onClick={()=>{setConfirmClear(false);requestAnimationFrame(()=>document.getElementById('request-clear-source-text')?.focus());}}>Keep saved text</button></div>}
@@ -71,5 +71,6 @@ export default function SourceTextEditor({sources,api,disabled,canStart,onBusyCh
   {error&&<p className="research-error" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  </section>;
 }
+
 
 

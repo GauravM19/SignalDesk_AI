@@ -41,6 +41,9 @@ test('dedicated workspace routes render as real production pages with accessible
   }
   assert.match(sources,/No background feed synchronisation is running/);assert.match(sources,/href="\/dashboard#sources"/);
   assert.match(sources,/Rename a saved source/);assert.match(sources,/name="description" content="Find, create, rename/);
+  const detailResponse=await fetch(base+'/sources/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');assert.equal(detailResponse.status,200);const detail=await detailResponse.text();
+  assert.match(detail,/<title>Source details \| SignalDesk AI<\/title>/);assert.match(detail,/Loading source metadata/);assert.match(detail,/Back to source library/);assert.doesNotMatch(detail,/Source metadata could not load|This source was not found/);
+  assert.equal((await fetch(base+'/sources/not-a-uuid')).status,404);
   const audit=await auditLinks(['/sources','/research','/briefings','/settings'],async path=>{const r=await fetch(base+path);return{status:r.status,html:await r.text()};});assert.deepEqual(audit.errors,[]);
  }finally{if(server){const closed=new Promise(r=>server.close(r));server.closeAllConnections();await closed;}await app.close();}
 });
