@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 30 December 2026. This is planned work, not a claim of implemented features.
+Updated 31 December 2026. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -70,6 +70,11 @@ payload fields and uses no-store response headers. This does not implement the
 planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
+
+- Each completed research answer now displays its own submitted question, context
+  length and quote-request option, independent of later form edits. No extra full
+  context is retained; see [request association](research-submission.md). This is
+  not semantic grounding, persisted chat or a context-change detector.
 
 - Metadata creates/rename and source/draft removals now share deadline-aware
   acknowledgement handling. Bounded JSON failures preserve uncertain-write

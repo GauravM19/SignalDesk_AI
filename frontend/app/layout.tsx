@@ -7,6 +7,7 @@ import './mobile-usability.css';
 import './context-citations.css';
 import './source-text.css';
 import './workspace-pages.css';
+import './research-submission.css';
 
 export const metadata: Metadata = {
   title: {

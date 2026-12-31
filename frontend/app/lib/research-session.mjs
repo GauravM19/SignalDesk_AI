@@ -1,6 +1,7 @@
 import { requestResearch } from './research-request.mjs';
+import {describeResearchSubmission} from './research-submission.mjs';
 
-export const initialResearchState = { loading: false, answer: '', label: '', error: '', notice: '', tokenUsage: null, citations: [] };
+export const initialResearchState = { loading: false, answer: '', label: '', error: '', notice: '', tokenUsage: null, citations: [], submission: null };
 
 /** Own one browser request at a time and prevent late responses overwriting a newer run. */
 export function createResearchSession(onChange, request = (q, base, context, signal, citationMode) => requestResearch(q, base, undefined, context, signal, citationMode)) {
@@ -14,10 +15,11 @@ export function createResearchSession(onChange, request = (q, base, context, sig
       const active = new AbortController();
       controller = active;
       const id = ++generation;
+      const submission=describeResearchSubmission(question,context,citationMode);
       publish({ loading: true });
       try {
         const result = await request(question, baseUrl, context, active.signal, citationMode);
-        if (id === generation && !disposed) publish({ answer: result.answer, label: result.label, tokenUsage: result.tokenUsage ?? null, citations: result.citations ?? [] });
+        if (id === generation && !disposed) publish({ answer: result.answer, label: result.label, tokenUsage: result.tokenUsage ?? null, citations: result.citations ?? [], submission });
       } catch (error) {
         if (id === generation && !disposed) publish({ error: error instanceof Error ? error.message : 'Research failed. Please try again.' });
       } finally {
@@ -39,5 +41,6 @@ export function createResearchSession(onChange, request = (q, base, context, sig
     }
   };
 }
+
 
 

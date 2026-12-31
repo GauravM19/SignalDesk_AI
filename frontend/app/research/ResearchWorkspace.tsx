@@ -5,6 +5,7 @@ import {useUnsavedChanges} from '../lib/useUnsavedChanges';
 import CopyAnswer from '../components/CopyAnswer';
 import {ContextCitations} from '../components/ContextCitations.mjs';
 import {ResearchUsage} from '../components/ResearchUsage.mjs';
+import {ResearchSubmission} from '../components/ResearchSubmission.mjs';
 import {ResearchContextReset} from '../components/ResearchContextReset.mjs';
 
 const AI=process.env.NEXT_PUBLIC_AI_URL||'http://localhost:4000';
@@ -40,7 +41,7 @@ export default function ResearchWorkspace(){
    <p>Saved sources are not loaded here automatically. You can still use the saved-text editor and explicit handoff in <a href="/dashboard#sources">Overview</a>.</p>
    <p>Question, context and answers stay in this page session, not a saved conversation. Copy anything important before navigating away. Browser warnings are best effort.</p>
   </aside>
-  {research.answer&&<section className="workspace-page-card workspace-page-answer" aria-labelledby="research-answer-title" aria-live="polite"><h2 id="research-answer-title">Answer</h2><p className="workspace-answer-label">{research.label}</p><p className="workspace-answer-text">{research.answer}</p>
+  {research.answer&&<section className="workspace-page-card workspace-page-answer" aria-labelledby="research-answer-title" aria-live="polite"><h2 id="research-answer-title">Answer</h2><p className="workspace-answer-label">{research.label}</p><ResearchSubmission submission={research.submission} /><p className="workspace-answer-text">{research.answer}</p>
    <ContextCitations citations={research.citations} /><ResearchUsage usage={research.tokenUsage} /><CopyAnswer key={`${research.label}:${research.answer}`} answer={research.answer} label={research.label} citations={research.citations} />
   </section>}
  </div>;
