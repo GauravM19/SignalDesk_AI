@@ -1,6 +1,6 @@
 # Meaningful development backlog
 
-Updated 31 December 2026. This is planned work, not a claim of implemented features.
+Updated 1 January 2027. This is planned work, not a claim of implemented features.
 Prioritise complete, tested behaviours over commit-count targets.
 
 1. **Usage controls:** add persistent user/workspace budgets and usage history
@@ -70,6 +70,10 @@ payload fields and uses no-store response headers. This does not implement the
 planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
+
+- A bounded UUID-keyset source metadata API is now available at `/api/sources/page`;
+  legacy complete-list APIs remain unchanged. See [source pagination](source-pagination.md).
+  Actual PostgreSQL query-plan/integration checks and frontend adoption are separate.
 
 - Each completed research answer now displays its own submitted question, context
   length and quote-request option, independent of later form edits. No extra full
