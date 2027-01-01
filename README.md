@@ -132,7 +132,7 @@ Java requires a running PostgreSQL database; its connection settings are in
 
 ```powershell
 cd java-service
-mvn spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
 ```powershell
@@ -225,7 +225,10 @@ npm test
 ```
 
 From `frontend`: `npm run build`.
-From `java-service`: `mvn -B test`.
+From `java-service`: `.\mvnw.cmd -B test` in PowerShell or `./mvnw -B test`
+in Bash. A full JDK 21 is still required, but a separate Maven installation is
+not. The wrapper downloads pinned Maven 3.9.9 on first use; see
+[Java build setup](docs/java-build.md) for checksums, prerequisites and limits.
 
 The Node HTTP tests use ephemeral localhost ports and mock provider responses.
 They need no real API key and make no paid provider calls.

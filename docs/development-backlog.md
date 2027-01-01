@@ -71,6 +71,10 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- Java now has official checksum-pinned Maven wrapper launchers and CI uses the
+  wrapper with JDK 21; see [Java build setup](java-build.md). Windows execution,
+  live PostgreSQL and migration/query-plan acceptance remain separate checks.
+
 - `/sources/browse` now offers read-only bounded source traversal, with explicit
   load-more, cancellation and a disclosed 200-record display cap. Existing write
   workflows remain unchanged; see [source browser](source-browser.md). Large-list
