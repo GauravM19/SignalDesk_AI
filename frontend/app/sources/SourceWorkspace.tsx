@@ -50,6 +50,7 @@ export default function SourceWorkspace(){
   finally{finish();if(alive.current){setPending('');setAcknowledged(false);requestAnimationFrame(()=>document.getElementById('page-sources-title')?.focus());}}
  }
  return <>
+  <p>Large library? <a href="/sources/browse">Browse sources in bounded pages</a> without waiting for the complete list.</p>
   <WorkspaceStatus loading={loading} loaded={loaded} failed={failed} busy={loading||writing||Boolean(pending)} onRetry={refresh} />
   <UnconfirmedWriteNotice needsRefresh={needsReview} busy={loading||writing} onRefresh={refresh} />
   <div className="workspace-page-actions"><button className="primary" type="button" onClick={refresh} disabled={loading||writing||Boolean(pending)}>Refresh source records</button></div>

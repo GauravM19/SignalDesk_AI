@@ -44,6 +44,8 @@ test('dedicated workspace routes render as real production pages with accessible
   const detailResponse=await fetch(base+'/sources/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');assert.equal(detailResponse.status,200);const detail=await detailResponse.text();
   assert.match(detail,/<title>Source details \| SignalDesk AI<\/title>/);assert.match(detail,/Loading source metadata/);assert.match(detail,/Back to source library/);assert.doesNotMatch(detail,/Source metadata could not load|This source was not found/);
   assert.equal((await fetch(base+'/sources/not-a-uuid')).status,404);
+  const browseResponse=await fetch(base+'/sources/browse');assert.equal(browseResponse.status,200);const browse=await browseResponse.text();
+  assert.match(browse,/<title>Browse sources \| SignalDesk AI<\/title>/);assert.match(browse,/Loading a source metadata page/);assert.match(browse,/browser is read-only/);assert.doesNotMatch(browse,/0 metadata records loaded/);
   const audit=await auditLinks(['/sources','/research','/briefings','/settings'],async path=>{const r=await fetch(base+path);return{status:r.status,html:await r.text()};});assert.deepEqual(audit.errors,[]);
  }finally{if(server){const closed=new Promise(r=>server.close(r));server.closeAllConnections();await closed;}await app.close();}
 });

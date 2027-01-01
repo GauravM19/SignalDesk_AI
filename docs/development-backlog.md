@@ -71,9 +71,14 @@ planned app-specific semantic scope policy or user/workspace authorisation.
 
 ## Next acceptance gates
 
+- `/sources/browse` now offers read-only bounded source traversal, with explicit
+  load-more, cancellation and a disclosed 200-record display cap. Existing write
+  workflows remain unchanged; see [source browser](source-browser.md). Large-list
+  management, briefing pagination and live browser acceptance remain unfinished.
+
 - A bounded UUID-keyset source metadata API is now available at `/api/sources/page`;
   legacy complete-list APIs remain unchanged. See [source pagination](source-pagination.md).
-  Actual PostgreSQL query-plan/integration checks and frontend adoption are separate.
+  Actual PostgreSQL query-plan/integration checks remain separate.
 
 - Each completed research answer now displays its own submitted question, context
   length and quote-request option, independent of later form edits. No extra full

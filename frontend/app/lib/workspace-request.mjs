@@ -24,6 +24,7 @@ function records(rows, fields, kind) {
     return Object.fromEntries(['id',...Object.keys(fields)].map(field => [field,row[field]]));
   });
 }
+export function readSourceRecords(rows){return records(rows,sourceFields,'sources');}
 
 async function readList(baseUrl,path,fields,kind,fetcher,signal){
   signal.throwIfAborted();
